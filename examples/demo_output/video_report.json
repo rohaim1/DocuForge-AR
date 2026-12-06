@@ -1,0 +1,733 @@
+{
+  "status": "ok",
+  "docuforge_version": "0.2.0",
+  "finished_at": "2026-12-06T04:33:00+00:00",
+  "elapsed_seconds": 214.53,
+  "stage_seconds": {
+    "timeline": 0.1,
+    "visuals": 0.02,
+    "render_landscape": 98.51,
+    "preview_landscape": 8.15,
+    "render_vertical": 99.13,
+    "preview_vertical": 8.59
+  },
+  "ffmpeg": {
+    "path": "/usr/bin/ffmpeg",
+    "version": [
+      6,
+      1
+    ]
+  },
+  "audio": {
+    "path": "projects/demo/output/master_audio.wav",
+    "duration": 43.1,
+    "samples": 2068800,
+    "sample_rate": 48000,
+    "frame_aligned": true
+  },
+  "timeline": {
+    "fps": "30",
+    "total_frames": 1293,
+    "scenes": [
+      {
+        "id": "s01",
+        "frames": [
+          0,
+          361
+        ],
+        "seconds": [
+          0.0,
+          12.03
+        ],
+        "shots": [
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s01_3bf3a330b4568aa0c3c1.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 1024,
+            "height": 576,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "The ancient city of Alexandria at dawn seen from the Mediterranean Sea, Ptolemaic Egypt in the 3rd century BC, the Pharos lighthouse and white Hellenistic temples along the shore, golden mist over calm water, ancient sailing ships, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 1011120809,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          },
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s01_23208bd97594e6824433.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 1024,
+            "height": 576,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "Grand interior of the ancient Library of Alexandria, towering wooden shelves holding thousands of papyrus scrolls under one vast roof, Greek marble columns, shafts of warm sunlight through high windows, scholars in robes as small silhouettes, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 1882343022,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          }
+        ],
+        "cards": 1
+      },
+      {
+        "id": "s02",
+        "frames": [
+          361,
+          633
+        ],
+        "seconds": [
+          12.03,
+          21.11
+        ],
+        "shots": [
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s02_8dbd8fcb42e11ef8ebf6.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 993,
+            "height": 548,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "Ancient Greek merchant ships moored in the harbour of Alexandria, Ptolemaic officials searching the cargo and carrying papyrus scrolls ashore, busy stone quay, warm afternoon light, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 1855650076,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          },
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s02_070124c45d3f3a657dcd.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 1023,
+            "height": 576,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "Hellenistic scribes copying papyrus manuscripts by oil lamp at long wooden tables in the Library of Alexandria, piles of scrolls, reed pens and ink pots, warm candlelight, scholars reading, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 1835990605,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          }
+        ],
+        "cards": 1
+      },
+      {
+        "id": "s03",
+        "frames": [
+          633,
+          918
+        ],
+        "seconds": [
+          21.11,
+          30.61
+        ],
+        "shots": [
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s03_c42ef1b9a094dcf48887.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 981,
+            "height": 536,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "Roman warships burning in the harbour of Alexandria at night in 48 BC, towering flames and thick smoke reflected on dark water, embers drifting into the sky, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 212483098,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          },
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s03_47375a427a071acff91e.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 973,
+            "height": 576,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "Hall of an ancient library consumed by fire, burning papyrus scrolls and collapsing wooden shelves, flying embers and smoke, dramatic orange firelight in darkness, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 154297282,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          }
+        ],
+        "cards": 1
+      },
+      {
+        "id": "s04",
+        "frames": [
+          918,
+          1293
+        ],
+        "seconds": [
+          30.61,
+          43.1
+        ],
+        "shots": [
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s04_aae0626c1a6fa31deb52.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 1024,
+            "height": 576,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "The modern Bibliotheca Alexandrina on the Mediterranean seafront of Alexandria, a huge tilted disc-shaped building with a granite wall carved with ancient symbols, reflecting pool, golden hour, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 1095037558,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          },
+          {
+            "kind": "image",
+            "origin": "ai",
+            "path": "/home/user/DocuForge-AR/projects/demo/cache/ai/ai_s04_b6113c56d93b5eab5233.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 1024,
+            "height": 576,
+            "duration": null,
+            "start": 0.0,
+            "credit": {
+              "provider": "Pollinations.ai",
+              "kind": "ai-image",
+              "model": "sana",
+              "prompt": "Vast modern reading room of the Bibliotheca Alexandrina, terraced reading levels under a slanted roof of glass panels, soft natural daylight, students reading at long desks, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+              "seed": 1697601881,
+              "url": "https://pollinations.ai",
+              "note": "AI-generated illustration, not a historical photograph",
+              "source": "pollinations.ai"
+            }
+          }
+        ],
+        "cards": 1
+      }
+    ]
+  },
+  "providers": {
+    "local": {
+      "available": true,
+      "reason": ""
+    },
+    "ai": {
+      "available": true,
+      "reason": ""
+    },
+    "pexels": {
+      "available": false,
+      "reason": "PEXELS_API_KEY is not set"
+    },
+    "procedural": {
+      "available": true,
+      "reason": ""
+    }
+  },
+  "formats": {
+    "landscape": {
+      "file": "projects/demo/output/final_video.mp4",
+      "size": [
+        1920,
+        1080
+      ],
+      "segments": {
+        "total": 4,
+        "rendered": 4,
+        "from_checkpoint": 0
+      },
+      "render_fps": 8.4,
+      "assembly": "stream copy",
+      "encoder": "libx264",
+      "overlays": true,
+      "captions": 8,
+      "overlay_events": 96,
+      "probe": {
+        "size_mb": 30.5,
+        "format_duration": 43.1,
+        "video": {
+          "codec_name": "h264",
+          "profile": "High",
+          "pix_fmt": "yuv420p",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "nb_frames": "1293",
+          "duration": "43.100000",
+          "color_space": "bt709",
+          "color_primaries": "bt709",
+          "color_transfer": "bt709",
+          "color_range": "tv",
+          "bit_rate": "5459623"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "43.100000",
+          "bit_rate": "192974",
+          "nb_frames": "2022"
+        },
+        "decoded_frames": 1293,
+        "black_intervals": []
+      },
+      "checks": [
+        {
+          "name": "video_codec",
+          "ok": true,
+          "detail": "h264 High yuv420p",
+          "fatal": true
+        },
+        {
+          "name": "audio_codec",
+          "ok": true,
+          "detail": "aac LC 48000 Hz 2 ch",
+          "fatal": true
+        },
+        {
+          "name": "dimensions",
+          "ok": true,
+          "detail": "1920x1080 (expected 1920x1080)",
+          "fatal": true
+        },
+        {
+          "name": "frame_rate",
+          "ok": true,
+          "detail": "30/1 (expected 30)",
+          "fatal": true
+        },
+        {
+          "name": "bt709",
+          "ok": true,
+          "detail": "bt709/bt709/bt709 tv",
+          "fatal": false
+        },
+        {
+          "name": "frame_count",
+          "ok": true,
+          "detail": "1293 frames in the container (expected 1293)",
+          "fatal": true
+        },
+        {
+          "name": "video_duration",
+          "ok": true,
+          "detail": "43.100000s = 1293 frames / 30 fps (expected 43.100000s)",
+          "fatal": true
+        },
+        {
+          "name": "audio_matches_master",
+          "ok": true,
+          "detail": "AAC 43.100000s vs master_audio.wav 43.100000s (diff +0.000 ms)",
+          "fatal": true
+        },
+        {
+          "name": "av_sync",
+          "ok": true,
+          "detail": "video 43.100000s, audio 43.100000s, container 43.100000s",
+          "fatal": true
+        },
+        {
+          "name": "full_decode",
+          "ok": true,
+          "detail": "1293 frames decoded, no decoder errors",
+          "fatal": true
+        },
+        {
+          "name": "no_black_gaps",
+          "ok": true,
+          "detail": "only the programme fades",
+          "fatal": false
+        }
+      ]
+    },
+    "vertical": {
+      "file": "projects/demo/output/final_video_vertical.mp4",
+      "size": [
+        1080,
+        1920
+      ],
+      "segments": {
+        "total": 4,
+        "rendered": 4,
+        "from_checkpoint": 0
+      },
+      "render_fps": 8.3,
+      "assembly": "stream copy",
+      "encoder": "libx264",
+      "overlays": true,
+      "captions": 14,
+      "overlay_events": 96,
+      "probe": {
+        "size_mb": 30.57,
+        "format_duration": 43.1,
+        "video": {
+          "codec_name": "h264",
+          "profile": "High",
+          "pix_fmt": "yuv420p",
+          "width": 1080,
+          "height": 1920,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "nb_frames": "1293",
+          "duration": "43.100000",
+          "color_space": "bt709",
+          "color_primaries": "bt709",
+          "color_transfer": "bt709",
+          "color_range": "tv",
+          "bit_rate": "5471615"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "43.100000",
+          "bit_rate": "192974",
+          "nb_frames": "2022"
+        },
+        "decoded_frames": 1293,
+        "black_intervals": []
+      },
+      "checks": [
+        {
+          "name": "video_codec",
+          "ok": true,
+          "detail": "h264 High yuv420p",
+          "fatal": true
+        },
+        {
+          "name": "audio_codec",
+          "ok": true,
+          "detail": "aac LC 48000 Hz 2 ch",
+          "fatal": true
+        },
+        {
+          "name": "dimensions",
+          "ok": true,
+          "detail": "1080x1920 (expected 1080x1920)",
+          "fatal": true
+        },
+        {
+          "name": "frame_rate",
+          "ok": true,
+          "detail": "30/1 (expected 30)",
+          "fatal": true
+        },
+        {
+          "name": "bt709",
+          "ok": true,
+          "detail": "bt709/bt709/bt709 tv",
+          "fatal": false
+        },
+        {
+          "name": "frame_count",
+          "ok": true,
+          "detail": "1293 frames in the container (expected 1293)",
+          "fatal": true
+        },
+        {
+          "name": "video_duration",
+          "ok": true,
+          "detail": "43.100000s = 1293 frames / 30 fps (expected 43.100000s)",
+          "fatal": true
+        },
+        {
+          "name": "audio_matches_master",
+          "ok": true,
+          "detail": "AAC 43.100000s vs master_audio.wav 43.100000s (diff +0.000 ms)",
+          "fatal": true
+        },
+        {
+          "name": "av_sync",
+          "ok": true,
+          "detail": "video 43.100000s, audio 43.100000s, container 43.100000s",
+          "fatal": true
+        },
+        {
+          "name": "full_decode",
+          "ok": true,
+          "detail": "1293 frames decoded, no decoder errors",
+          "fatal": true
+        },
+        {
+          "name": "no_black_gaps",
+          "ok": true,
+          "detail": "only the programme fades",
+          "fatal": false
+        }
+      ]
+    }
+  },
+  "previews": {
+    "landscape": "projects/demo/output/preview.mp4",
+    "vertical": "projects/demo/output/preview_vertical.mp4"
+  },
+  "credits": [
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "The ancient city of Alexandria at dawn seen from the Mediterranean Sea, Ptolemaic Egypt in the 3rd century BC, the Pharos lighthouse and white Hellenistic temples along the shore, golden mist over calm water, ancient sailing ships, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 1011120809,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "Grand interior of the ancient Library of Alexandria, towering wooden shelves holding thousands of papyrus scrolls under one vast roof, Greek marble columns, shafts of warm sunlight through high windows, scholars in robes as small silhouettes, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 1882343022,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "Ancient Greek merchant ships moored in the harbour of Alexandria, Ptolemaic officials searching the cargo and carrying papyrus scrolls ashore, busy stone quay, warm afternoon light, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 1855650076,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "Hellenistic scribes copying papyrus manuscripts by oil lamp at long wooden tables in the Library of Alexandria, piles of scrolls, reed pens and ink pots, warm candlelight, scholars reading, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 1835990605,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "Roman warships burning in the harbour of Alexandria at night in 48 BC, towering flames and thick smoke reflected on dark water, embers drifting into the sky, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 212483098,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "Hall of an ancient library consumed by fire, burning papyrus scrolls and collapsing wooden shelves, flying embers and smoke, dramatic orange firelight in darkness, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 154297282,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "The modern Bibliotheca Alexandrina on the Mediterranean seafront of Alexandria, a huge tilted disc-shaped building with a granite wall carved with ancient symbols, reflecting pool, golden hour, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 1095037558,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    },
+    {
+      "provider": "Pollinations.ai",
+      "kind": "ai-image",
+      "model": "sana",
+      "prompt": "Vast modern reading room of the Bibliotheca Alexandrina, terraced reading levels under a slanted roof of glass panels, soft natural daylight, students reading at long desks, cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+      "seed": 1697601881,
+      "url": "https://pollinations.ai",
+      "note": "AI-generated illustration, not a historical photograph",
+      "source": "pollinations.ai"
+    }
+  ],
+  "warnings": [],
+  "degradations": [],
+  "config": {
+    "fps": 30.0,
+    "formats": [
+      "landscape",
+      "vertical"
+    ],
+    "landscape_size": [
+      1920,
+      1080
+    ],
+    "vertical_size": [
+      1080,
+      1920
+    ],
+    "background_color": "#062C29",
+    "accent_color": "#C9E94D",
+    "transition": {
+      "kind": "dissolve",
+      "duration": 0.8,
+      "shot_duration": 0.6,
+      "fade_in": 1.0,
+      "fade_out": 2.0
+    },
+    "motion": {
+      "enabled": true,
+      "zoom": 0.12,
+      "pan": 0.1,
+      "easing": "gentle",
+      "video_push": 0.04
+    },
+    "grade": {
+      "preset": "documentary",
+      "lut": null,
+      "vignette": 0.35,
+      "grain": 3
+    },
+    "captions": {
+      "enabled": true,
+      "mode": "phrase",
+      "highlight": true,
+      "font": "Cairo",
+      "bold": true,
+      "size": 0.065,
+      "vertical_size": 0.047,
+      "line_chars": 38,
+      "vertical_line_chars": 19,
+      "max_lines": 2,
+      "max_duration": 6.0,
+      "min_duration": 0.8,
+      "margin": 0.075,
+      "vertical_margin": 0.25,
+      "color": "#FFFFFF",
+      "highlight_color": "#C9E94D",
+      "outline_color": "#062C29",
+      "outline": 4.0,
+      "shadow": 3.0,
+      "shadow_alpha": 0.65,
+      "box": false,
+      "scrim": 0.45,
+      "export_srt": true
+    },
+    "cards": {
+      "enabled": true,
+      "font": "Alexandria",
+      "opening_title": true,
+      "duration": 4.5
+    },
+    "hud": {
+      "enabled": true,
+      "corners": true,
+      "scene_counter": true,
+      "progress": true,
+      "animate_procedural": true
+    },
+    "encoder": {
+      "codec": "libx264",
+      "preset": "medium",
+      "crf": 18,
+      "profile": "high",
+      "tune": null,
+      "gop_seconds": 2.0,
+      "audio_bitrate": "192k",
+      "threads": 0
+    },
+    "preview": {
+      "enabled": true,
+      "height": 540,
+      "crf": 30,
+      "preset": "slow",
+      "audio_bitrate": "96k"
+    },
+    "providers": {
+      "order": [
+        "local",
+        "ai",
+        "pexels",
+        "procedural"
+      ],
+      "visuals_dirs": [],
+      "max_shots": 3,
+      "shot_seconds": 4.5,
+      "ai": {
+        "enabled": true,
+        "backend": "auto",
+        "style": "cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, no text, no letters",
+        "negative_prompt": "text, letters, caption, watermark, signature, blurry, deformed, cartoon",
+        "width": 1920,
+        "height": 1080,
+        "pollinations_model": "flux",
+        "hf_model": "black-forest-labs/FLUX.1-schnell",
+        "variants": true,
+        "variant_min_seconds": 8.0,
+        "timeout": 180.0,
+        "retries": 3,
+        "min_interval": 1.0,
+        "anonymous_interval": 15.0,
+        "rate_limit_wait": 20.0,
+        "max_failures": 3,
+        "label": "صورة مولّدة بالذكاء الاصطناعي"
+      },
+      "pexels": {
+        "enabled": true,
+        "media": "auto",
+        "per_page": 10,
+        "max_shots": 2,
+        "min_video_seconds": 4.0,
+        "timeout": 30.0,
+        "retries": 2
+      }
+    },
+    "workers": 2,
+    "max_shot_seconds": 0.0
+  }
+}

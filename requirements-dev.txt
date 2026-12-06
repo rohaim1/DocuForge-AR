@@ -1,0 +1,8 @@
+# Offline test suite: needs numpy + Pillow + pytest + FFmpeg only (no network, no TTS, no Whisper model)
+numpy>=1.24
+Pillow>=10.0
+pytest>=8
+# web dashboard tests (FastAPI TestClient, no server started)
+fastapi>=0.110
+python-multipart>=0.0.9
+httpx>=0.27

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docuforge-ar"
+version = "0.1.0"
+description = "DocuForge-AR: personal pipeline for long-form Arabic documentary production (Phase 1: audio engine)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "edge-tts>=7.0",
+    "faster-whisper>=1.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+docuforge = "docuforge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["docuforge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

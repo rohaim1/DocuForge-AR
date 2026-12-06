@@ -1,0 +1,732 @@
+{
+  "version": 1,
+  "project": "demo",
+  "title": "مكتبة الإسكندرية: ذاكرة العالم",
+  "generated_at": "2026-12-06T02:42:44+00:00",
+  "audio": {
+    "file": "master_audio.wav",
+    "duration": 43.075,
+    "sample_rate": 48000,
+    "channels": 2
+  },
+  "timing_engine": "faster-whisper:small:int8",
+  "music": {
+    "name": "doc_drone",
+    "source": "placeholder"
+  },
+  "scenes": [
+    {
+      "id": "s01",
+      "index": 0,
+      "mood": "mysterious",
+      "text": "قبل أكثر من ألفي عام، على شاطئ البحر المتوسط، وُلد حلمٌ جريء: أن تُجمع معارف العالم كلها تحت سقفٍ واحد.",
+      "segment_start": 0.0,
+      "segment_end": 12.03,
+      "speech_start": 1.5,
+      "speech_end": 10.83,
+      "pause_after": 1.2,
+      "pause_end": 12.03,
+      "timing_source": "whisper",
+      "match_ratio": 1.0,
+      "transcript": "قبل أكثر من ألفي عام، على شاطئ البحر المتوسط، وُلد حلمٌ جريء، أن تُجمع معارف العالم كلها تحت سقفٍ واحد.",
+      "voice": {
+        "voice": "ar-EG-ShakirNeural",
+        "rate": -12,
+        "pitch": -3,
+        "volume": 0
+      },
+      "sfx": [
+        {
+          "name": "whoosh",
+          "scene_id": "s01",
+          "start": 0.55,
+          "file_offset": 0.0,
+          "duration": 1.4,
+          "gain_db": -16.37,
+          "source": "placeholder",
+          "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+        }
+      ],
+      "words": [
+        {
+          "index": 0,
+          "word": "قبل",
+          "start": 1.5,
+          "end": 1.71,
+          "source": "matched",
+          "confidence": 0.974
+        },
+        {
+          "index": 1,
+          "word": "أكثر",
+          "start": 1.71,
+          "end": 2.09,
+          "source": "matched",
+          "confidence": 0.978
+        },
+        {
+          "index": 2,
+          "word": "من",
+          "start": 2.09,
+          "end": 2.23,
+          "source": "matched",
+          "confidence": 0.989
+        },
+        {
+          "index": 3,
+          "word": "ألفي",
+          "start": 2.23,
+          "end": 2.55,
+          "source": "matched",
+          "confidence": 0.365
+        },
+        {
+          "index": 4,
+          "word": "عام،",
+          "start": 2.55,
+          "end": 3.45,
+          "source": "matched",
+          "confidence": 0.687
+        },
+        {
+          "index": 5,
+          "word": "على",
+          "start": 3.45,
+          "end": 3.81,
+          "source": "matched",
+          "confidence": 0.956
+        },
+        {
+          "index": 6,
+          "word": "شاطئ",
+          "start": 3.81,
+          "end": 4.31,
+          "source": "matched",
+          "confidence": 0.835
+        },
+        {
+          "index": 7,
+          "word": "البحر",
+          "start": 4.31,
+          "end": 4.65,
+          "source": "matched",
+          "confidence": 0.98
+        },
+        {
+          "index": 8,
+          "word": "المتوسط،",
+          "start": 4.65,
+          "end": 5.73,
+          "source": "matched",
+          "confidence": 0.84
+        },
+        {
+          "index": 9,
+          "word": "وُلد",
+          "start": 5.73,
+          "end": 6.09,
+          "source": "matched",
+          "confidence": 0.393
+        },
+        {
+          "index": 10,
+          "word": "حلمٌ",
+          "start": 6.09,
+          "end": 6.47,
+          "source": "matched",
+          "confidence": 0.664
+        },
+        {
+          "index": 11,
+          "word": "جريء:",
+          "start": 6.47,
+          "end": 7.59,
+          "source": "matched",
+          "confidence": 0.548
+        },
+        {
+          "index": 12,
+          "word": "أن",
+          "start": 7.59,
+          "end": 7.75,
+          "source": "matched",
+          "confidence": 0.951
+        },
+        {
+          "index": 13,
+          "word": "تُجمع",
+          "start": 7.75,
+          "end": 8.17,
+          "source": "matched",
+          "confidence": 0.785
+        },
+        {
+          "index": 14,
+          "word": "معارف",
+          "start": 8.17,
+          "end": 8.65,
+          "source": "matched",
+          "confidence": 0.956
+        },
+        {
+          "index": 15,
+          "word": "العالم",
+          "start": 8.65,
+          "end": 9.09,
+          "source": "matched",
+          "confidence": 0.996
+        },
+        {
+          "index": 16,
+          "word": "كلها",
+          "start": 9.09,
+          "end": 9.59,
+          "source": "matched",
+          "confidence": 0.984
+        },
+        {
+          "index": 17,
+          "word": "تحت",
+          "start": 9.59,
+          "end": 9.87,
+          "source": "matched",
+          "confidence": 0.992
+        },
+        {
+          "index": 18,
+          "word": "سقفٍ",
+          "start": 9.87,
+          "end": 10.33,
+          "source": "matched",
+          "confidence": 0.815
+        },
+        {
+          "index": 19,
+          "word": "واحد.",
+          "start": 10.33,
+          "end": 10.71,
+          "source": "matched",
+          "confidence": 0.98
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "index": 1,
+      "mood": "informative",
+      "text": "هنا في الإسكندرية، يُروى أن السفن كانت تُفتَّش بحثًا عن الكتب، فتُنسخ مخطوطاتها وتُحفظ في مكتبةٍ صارت قبلة العلماء.",
+      "segment_start": 12.03,
+      "segment_end": 21.11,
+      "speech_start": 12.03,
+      "speech_end": 20.31,
+      "pause_after": 0.8,
+      "pause_end": 21.11,
+      "timing_source": "whisper",
+      "match_ratio": 1.0,
+      "transcript": "هنا في الإسكندرية، يُروى أن السفن كانت تُفتَّش بحثًا عن الكتب، فتنسخ مخطوطاتها وتُحفظ في مكتبةٍ صارت قبلة العلماء.",
+      "voice": {
+        "voice": "ar-EG-ShakirNeural",
+        "rate": -4,
+        "pitch": 0,
+        "volume": 0
+      },
+      "sfx": [],
+      "words": [
+        {
+          "index": 0,
+          "word": "هنا",
+          "start": 12.03,
+          "end": 12.2,
+          "source": "matched",
+          "confidence": 0.739
+        },
+        {
+          "index": 1,
+          "word": "في",
+          "start": 12.2,
+          "end": 12.36,
+          "source": "matched",
+          "confidence": 0.934
+        },
+        {
+          "index": 2,
+          "word": "الإسكندرية،",
+          "start": 12.36,
+          "end": 13.34,
+          "source": "matched",
+          "confidence": 0.705
+        },
+        {
+          "index": 3,
+          "word": "يُروى",
+          "start": 13.34,
+          "end": 13.94,
+          "source": "matched",
+          "confidence": 0.552
+        },
+        {
+          "index": 4,
+          "word": "أن",
+          "start": 13.94,
+          "end": 14.04,
+          "source": "matched",
+          "confidence": 0.974
+        },
+        {
+          "index": 5,
+          "word": "السفن",
+          "start": 14.04,
+          "end": 14.42,
+          "source": "matched",
+          "confidence": 0.87
+        },
+        {
+          "index": 6,
+          "word": "كانت",
+          "start": 14.42,
+          "end": 14.8,
+          "source": "matched",
+          "confidence": 0.711
+        },
+        {
+          "index": 7,
+          "word": "تُفتَّش",
+          "start": 14.8,
+          "end": 15.14,
+          "source": "matched",
+          "confidence": 0.56
+        },
+        {
+          "index": 8,
+          "word": "بحثًا",
+          "start": 15.14,
+          "end": 15.52,
+          "source": "matched",
+          "confidence": 0.715
+        },
+        {
+          "index": 9,
+          "word": "عن",
+          "start": 15.52,
+          "end": 15.64,
+          "source": "matched",
+          "confidence": 0.993
+        },
+        {
+          "index": 10,
+          "word": "الكتب،",
+          "start": 15.64,
+          "end": 16.3,
+          "source": "matched",
+          "confidence": 0.882
+        },
+        {
+          "index": 11,
+          "word": "فتُنسخ",
+          "start": 16.3,
+          "end": 17.18,
+          "source": "matched",
+          "confidence": 0.861
+        },
+        {
+          "index": 12,
+          "word": "مخطوطاتها",
+          "start": 17.18,
+          "end": 17.94,
+          "source": "matched",
+          "confidence": 0.973
+        },
+        {
+          "index": 13,
+          "word": "وتُحفظ",
+          "start": 17.94,
+          "end": 18.42,
+          "source": "matched",
+          "confidence": 0.831
+        },
+        {
+          "index": 14,
+          "word": "في",
+          "start": 18.42,
+          "end": 18.6,
+          "source": "matched",
+          "confidence": 0.956
+        },
+        {
+          "index": 15,
+          "word": "مكتبةٍ",
+          "start": 18.6,
+          "end": 19.14,
+          "source": "matched",
+          "confidence": 0.74
+        },
+        {
+          "index": 16,
+          "word": "صارت",
+          "start": 19.14,
+          "end": 19.5,
+          "source": "matched",
+          "confidence": 0.813
+        },
+        {
+          "index": 17,
+          "word": "قبلة",
+          "start": 19.5,
+          "end": 19.84,
+          "source": "matched",
+          "confidence": 0.794
+        },
+        {
+          "index": 18,
+          "word": "العلماء.",
+          "start": 19.84,
+          "end": 20.31,
+          "source": "matched",
+          "confidence": 0.709
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "index": 2,
+      "mood": "dramatic",
+      "text": "لكنّ الحرائق والحروب توالت عليها، حتى تبدّدت قرونٌ من الحكمة، ولم يبقَ منها إلا الأسطورة.",
+      "segment_start": 21.11,
+      "segment_end": 30.61,
+      "speech_start": 21.11,
+      "speech_end": 28.61,
+      "pause_after": 2.0,
+      "pause_end": 30.61,
+      "timing_source": "whisper",
+      "match_ratio": 1.0,
+      "transcript": "لكن الحرائق والحروب توالت عليها، حتى تبدّدت قرونٌ من الحكمة، ولم يبقَ منها إلا الأسطورة.",
+      "voice": {
+        "voice": "ar-EG-ShakirNeural",
+        "rate": -10,
+        "pitch": -2,
+        "volume": 5
+      },
+      "sfx": [
+        {
+          "name": "impact",
+          "scene_id": "s03",
+          "start": 28.76,
+          "file_offset": 0.0,
+          "duration": 2.64,
+          "gain_db": -10.37,
+          "source": "placeholder",
+          "file": "/home/user/DocuForge-AR/assets/generated/sfx/impact.wav"
+        }
+      ],
+      "words": [
+        {
+          "index": 0,
+          "word": "لكنّ",
+          "start": 21.11,
+          "end": 21.44,
+          "source": "matched",
+          "confidence": 0.947
+        },
+        {
+          "index": 1,
+          "word": "الحرائق",
+          "start": 21.44,
+          "end": 22.1,
+          "source": "matched",
+          "confidence": 0.964
+        },
+        {
+          "index": 2,
+          "word": "والحروب",
+          "start": 22.1,
+          "end": 22.68,
+          "source": "matched",
+          "confidence": 0.877
+        },
+        {
+          "index": 3,
+          "word": "توالت",
+          "start": 22.68,
+          "end": 23.2,
+          "source": "matched",
+          "confidence": 0.71
+        },
+        {
+          "index": 4,
+          "word": "عليها،",
+          "start": 23.2,
+          "end": 23.92,
+          "source": "matched",
+          "confidence": 0.673
+        },
+        {
+          "index": 5,
+          "word": "حتى",
+          "start": 23.92,
+          "end": 24.62,
+          "source": "matched",
+          "confidence": 0.993
+        },
+        {
+          "index": 6,
+          "word": "تبدّدت",
+          "start": 24.62,
+          "end": 25.14,
+          "source": "matched",
+          "confidence": 0.683
+        },
+        {
+          "index": 7,
+          "word": "قرونٌ",
+          "start": 25.14,
+          "end": 25.6,
+          "source": "matched",
+          "confidence": 0.74
+        },
+        {
+          "index": 8,
+          "word": "من",
+          "start": 25.6,
+          "end": 25.74,
+          "source": "matched",
+          "confidence": 0.981
+        },
+        {
+          "index": 9,
+          "word": "الحكمة،",
+          "start": 25.74,
+          "end": 26.56,
+          "source": "matched",
+          "confidence": 0.851
+        },
+        {
+          "index": 10,
+          "word": "ولم",
+          "start": 26.56,
+          "end": 27.06,
+          "source": "matched",
+          "confidence": 0.916
+        },
+        {
+          "index": 11,
+          "word": "يبقَ",
+          "start": 27.06,
+          "end": 27.46,
+          "source": "matched",
+          "confidence": 0.658
+        },
+        {
+          "index": 12,
+          "word": "منها",
+          "start": 27.46,
+          "end": 27.74,
+          "source": "matched",
+          "confidence": 0.993
+        },
+        {
+          "index": 13,
+          "word": "إلا",
+          "start": 27.74,
+          "end": 27.94,
+          "source": "matched",
+          "confidence": 0.828
+        },
+        {
+          "index": 14,
+          "word": "الأسطورة.",
+          "start": 27.94,
+          "end": 28.61,
+          "source": "matched",
+          "confidence": 0.861
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "index": 3,
+      "mood": "hopeful",
+      "text": "واليوم، تقف مكتبة الإسكندرية الجديدة على الشاطئ نفسه، لتذكّرنا بأن المعرفة لا تموت، ما دام هناك من يبحث عنها.",
+      "segment_start": 30.61,
+      "segment_end": 43.075,
+      "speech_start": 30.61,
+      "speech_end": 39.575,
+      "pause_after": 1.0,
+      "pause_end": 40.575,
+      "timing_source": "whisper",
+      "match_ratio": 1.0,
+      "transcript": "واليوم، تقف مكتبة الإسكندرية الجديدة على الشاطئ نفسه، لتذكرنا بأن المعرفة لا تموت، ما دام هناك من يبحث عنها.",
+      "voice": {
+        "voice": "ar-EG-ShakirNeural",
+        "rate": -6,
+        "pitch": 2,
+        "volume": 0
+      },
+      "sfx": [
+        {
+          "name": "shimmer",
+          "scene_id": "s04",
+          "start": 30.31,
+          "file_offset": 0.0,
+          "duration": 2.71,
+          "gain_db": -20.37,
+          "source": "placeholder",
+          "file": "/home/user/DocuForge-AR/assets/generated/sfx/shimmer.wav"
+        }
+      ],
+      "words": [
+        {
+          "index": 0,
+          "word": "واليوم،",
+          "start": 30.61,
+          "end": 31.7,
+          "source": "matched",
+          "confidence": 0.688
+        },
+        {
+          "index": 1,
+          "word": "تقف",
+          "start": 31.7,
+          "end": 32.12,
+          "source": "matched",
+          "confidence": 0.96
+        },
+        {
+          "index": 2,
+          "word": "مكتبة",
+          "start": 32.12,
+          "end": 32.54,
+          "source": "matched",
+          "confidence": 0.869
+        },
+        {
+          "index": 3,
+          "word": "الإسكندرية",
+          "start": 32.54,
+          "end": 33.28,
+          "source": "matched",
+          "confidence": 0.793
+        },
+        {
+          "index": 4,
+          "word": "الجديدة",
+          "start": 33.28,
+          "end": 33.76,
+          "source": "matched",
+          "confidence": 0.991
+        },
+        {
+          "index": 5,
+          "word": "على",
+          "start": 33.76,
+          "end": 34.02,
+          "source": "matched",
+          "confidence": 0.974
+        },
+        {
+          "index": 6,
+          "word": "الشاطئ",
+          "start": 34.02,
+          "end": 34.46,
+          "source": "matched",
+          "confidence": 0.943
+        },
+        {
+          "index": 7,
+          "word": "نفسه،",
+          "start": 34.46,
+          "end": 34.96,
+          "source": "matched",
+          "confidence": 0.784
+        },
+        {
+          "index": 8,
+          "word": "لتذكّرنا",
+          "start": 34.96,
+          "end": 35.94,
+          "source": "matched",
+          "confidence": 0.965
+        },
+        {
+          "index": 9,
+          "word": "بأن",
+          "start": 35.94,
+          "end": 36.22,
+          "source": "matched",
+          "confidence": 0.979
+        },
+        {
+          "index": 10,
+          "word": "المعرفة",
+          "start": 36.22,
+          "end": 36.8,
+          "source": "matched",
+          "confidence": 0.994
+        },
+        {
+          "index": 11,
+          "word": "لا",
+          "start": 36.8,
+          "end": 36.94,
+          "source": "matched",
+          "confidence": 0.966
+        },
+        {
+          "index": 12,
+          "word": "تموت،",
+          "start": 36.94,
+          "end": 37.74,
+          "source": "matched",
+          "confidence": 0.729
+        },
+        {
+          "index": 13,
+          "word": "ما",
+          "start": 37.74,
+          "end": 37.98,
+          "source": "matched",
+          "confidence": 0.178
+        },
+        {
+          "index": 14,
+          "word": "دام",
+          "start": 37.98,
+          "end": 38.18,
+          "source": "matched",
+          "confidence": 0.867
+        },
+        {
+          "index": 15,
+          "word": "هناك",
+          "start": 38.18,
+          "end": 38.64,
+          "source": "matched",
+          "confidence": 0.955
+        },
+        {
+          "index": 16,
+          "word": "من",
+          "start": 38.64,
+          "end": 38.76,
+          "source": "matched",
+          "confidence": 0.992
+        },
+        {
+          "index": 17,
+          "word": "يبحث",
+          "start": 38.76,
+          "end": 39.14,
+          "source": "matched",
+          "confidence": 0.982
+        },
+        {
+          "index": 18,
+          "word": "عنها.",
+          "start": 39.14,
+          "end": 39.54,
+          "source": "matched",
+          "confidence": 0.986
+        }
+      ]
+    }
+  ]
+}

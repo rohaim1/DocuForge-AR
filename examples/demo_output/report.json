@@ -1,0 +1,240 @@
+{
+  "status": "ok",
+  "docuforge_version": "0.1.0",
+  "finished_at": "2026-12-06T02:42:44+00:00",
+  "elapsed_seconds": 22.04,
+  "stage_seconds": {
+    "tts": 1.35,
+    "assemble": 0.0,
+    "alignment": 14.36,
+    "plan": 2.61,
+    "mix_master": 2.11,
+    "qa": 1.47
+  },
+  "ffmpeg": {
+    "path": "/usr/bin/ffmpeg",
+    "version": [
+      6,
+      1
+    ]
+  },
+  "master": {
+    "path": "projects/demo/output/master_audio.wav",
+    "planned_duration": 43.075,
+    "mix": "full",
+    "limiter": "oversampled",
+    "gain_db": 1.48,
+    "probe": {
+      "path": "projects/demo/output/master_audio.wav",
+      "duration": 43.075,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s24le",
+      "format": "wav",
+      "size_bytes": 12405702
+    },
+    "loudness": {
+      "integrated_lufs": -16.0,
+      "true_peak_dbtp": -3.34,
+      "lra": 4.8,
+      "sample_peak_db": -3.4,
+      "mean_volume_db": -19.6
+    }
+  },
+  "loudness": {
+    "voice_track": {
+      "integrated_lufs": -20.37,
+      "true_peak_dbtp": -4.94,
+      "lra": 4.4,
+      "sample_peak_db": -5.0,
+      "mean_volume_db": -21.2
+    },
+    "premix": {
+      "integrated_lufs": -17.48,
+      "true_peak_dbtp": -4.82,
+      "lra": 4.8,
+      "sample_peak_db": -4.8,
+      "mean_volume_db": -21.1
+    }
+  },
+  "scenes": {
+    "total": 4,
+    "rendered": 4,
+    "from_checkpoint": 0,
+    "timing_sources": {
+      "s01": "whisper",
+      "s02": "whisper",
+      "s03": "whisper",
+      "s04": "whisper"
+    }
+  },
+  "whisper": {
+    "model": "faster-whisper:small:int8",
+    "available": true,
+    "error": null,
+    "load_seconds": 1.03
+  },
+  "music": {
+    "enabled": true,
+    "name": "doc_drone",
+    "file": "/home/user/DocuForge-AR/assets/generated/music/doc_drone.wav",
+    "source": "placeholder",
+    "file_lufs": -21.7,
+    "gain_db": 1.33,
+    "level_db": -11.0,
+    "ducked_db": -23.0,
+    "envelope_points": 10,
+    "looped": false
+  },
+  "sfx": [
+    {
+      "name": "whoosh",
+      "scene_id": "s01",
+      "start": 0.55,
+      "file_offset": 0.0,
+      "duration": 1.4,
+      "gain_db": -16.37,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+    },
+    {
+      "name": "impact",
+      "scene_id": "s03",
+      "start": 28.76,
+      "file_offset": 0.0,
+      "duration": 2.64,
+      "gain_db": -10.37,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/impact.wav"
+    },
+    {
+      "name": "shimmer",
+      "scene_id": "s04",
+      "start": 30.31,
+      "file_offset": 0.0,
+      "duration": 2.71,
+      "gain_db": -20.37,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/shimmer.wav"
+    }
+  ],
+  "checks": [
+    {
+      "name": "decodable",
+      "ok": true,
+      "detail": "pcm_s24le 48000 Hz 2 ch",
+      "fatal": true
+    },
+    {
+      "name": "format",
+      "ok": true,
+      "detail": "expected pcm_s24le 48000 Hz 2 ch",
+      "fatal": true
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "43.075s vs planned 43.075s (drift +0.0 ms)",
+      "fatal": true
+    },
+    {
+      "name": "not_silent",
+      "ok": true,
+      "detail": "mean volume -19.6 dB",
+      "fatal": true
+    },
+    {
+      "name": "no_clipping",
+      "ok": true,
+      "detail": "sample peak -3.40 dBFS (ceiling -1.0)",
+      "fatal": true
+    },
+    {
+      "name": "ceiling",
+      "ok": true,
+      "detail": "sample peak -3.40 dBFS, true peak -3.34 dBTP",
+      "fatal": false
+    },
+    {
+      "name": "loudness",
+      "ok": true,
+      "detail": "-16.0 LUFS (target -16.0)",
+      "fatal": false
+    },
+    {
+      "name": "stem:s01.wav",
+      "ok": true,
+      "detail": "9.480s (expected 9.480s)",
+      "fatal": true
+    },
+    {
+      "name": "stem:s02.wav",
+      "ok": true,
+      "detail": "8.430s (expected 8.430s)",
+      "fatal": true
+    },
+    {
+      "name": "stem:s03.wav",
+      "ok": true,
+      "detail": "7.650s (expected 7.650s)",
+      "fatal": true
+    },
+    {
+      "name": "stem:s04.wav",
+      "ok": true,
+      "detail": "9.115s (expected 9.115s)",
+      "fatal": true
+    }
+  ],
+  "degradations": [],
+  "config": {
+    "voice": {
+      "provider": "edge",
+      "voice": "ar-EG-ShakirNeural",
+      "rate": -4,
+      "pitch": 0,
+      "volume": 0,
+      "options": {}
+    },
+    "whisper": {
+      "enabled": true,
+      "model": "small",
+      "compute_type": "int8",
+      "cpu_threads": 0,
+      "beam_size": 5,
+      "language": "ar",
+      "use_script_prompt": true,
+      "download_root": null
+    },
+    "ducking": {
+      "music_db": -11.0,
+      "ducked_db": -23.0,
+      "attack": 0.45,
+      "release": 1.1,
+      "min_gap": 1.6,
+      "fade_in": 1.5,
+      "fade_out": 2.5
+    },
+    "master": {
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "pcm_s24le",
+      "target_lufs": -16.0,
+      "ceiling_db": -1.0,
+      "oversample": 4,
+      "limiter_attack_ms": 5.0,
+      "limiter_release_ms": 60.0
+    },
+    "music": "doc_drone",
+    "sfx_enabled": true,
+    "intro_padding": 1.5,
+    "outro_padding": 2.5,
+    "stem_sample_rate": 48000,
+    "trim_silence": true,
+    "trim_threshold_db": -45.0,
+    "head_pad": 0.05,
+    "tail_pad": 0.1,
+    "max_pause": 30.0,
+    "tts_workers": 2
+  }
+}

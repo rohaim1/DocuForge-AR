@@ -1,0 +1,42 @@
+{
+  "voice": {
+    "provider": "edge",
+    "voice": "ar-EG-ShakirNeural",
+    "rate": -4,
+    "pitch": 0,
+    "volume": 0,
+    "options": {"retries": 4, "proxy": "auto"}
+  },
+  "whisper": {
+    "enabled": true,
+    "model": "small",
+    "compute_type": "int8",
+    "cpu_threads": 0,
+    "beam_size": 5,
+    "language": "ar",
+    "use_script_prompt": true,
+    "download_root": null
+  },
+  "ducking": {
+    "music_db": -11.0,
+    "ducked_db": -23.0,
+    "attack": 0.45,
+    "release": 1.1,
+    "min_gap": 1.6,
+    "fade_in": 1.5,
+    "fade_out": 2.5
+  },
+  "master": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "codec": "pcm_s24le",
+    "target_lufs": -16.0,
+    "ceiling_db": -1.0,
+    "oversample": 4
+  },
+  "music": "doc_drone",
+  "sfx_enabled": true,
+  "intro_padding": 1.5,
+  "outro_padding": 2.5,
+  "tts_workers": 2
+}

@@ -1,0 +1,99 @@
+"""Deterministic, look-ahead auto-ducking.
+
+We know exactly when narration happens (from the timeline), so instead of a reactive
+sidechain compressor we draw a gain envelope for the music:
+
+* the duck starts ``attack`` seconds *before* each line (a compressor cannot look ahead),
+* the music swells back over ``release`` seconds in dramatic pauses,
+* gaps shorter than ``min_gap`` stay ducked, so short breaths do not make the music pump,
+* each scene's mood can lift the swell in the pause that follows it.
+
+Ramps are linear in dB (perceptually smooth). The envelope becomes an FFmpeg ``volume``
+expression evaluated every 256 samples (~5 ms at 48 kHz), so there is no zipper noise.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .config import DuckingConfig
+
+
+@dataclass
+class SpeechRegion:
+    start: float
+    end: float
+    swell_after_db: float = 0.0
+
+
+def merge_regions(regions: list[SpeechRegion], min_gap: float) -> list[SpeechRegion]:
+    merged: list[SpeechRegion] = []
+    for region in sorted(regions, key=lambda r: r.start):
+        if merged and region.start - merged[-1].end < min_gap:
+            last = merged[-1]
+            merged[-1] = SpeechRegion(last.start, max(last.end, region.end), region.swell_after_db)
+        else:
+            merged.append(SpeechRegion(region.start, region.end, region.swell_after_db))
+    return merged
+
+
+def build_envelope(regions: list[SpeechRegion], duration: float, cfg: DuckingConfig) -> list[tuple[float, float]]:
+    """Breakpoints ``(time_s, gain_db)`` of a piecewise-linear music gain curve."""
+    points: list[tuple[float, float]] = [(0.0, cfg.music_db)]
+    level = cfg.music_db
+    for region in merge_regions(regions, cfg.min_gap):
+        duck_from = max(points[-1][0], region.start - cfg.attack)
+        duck_at = max(duck_from, region.start)
+        points.append((duck_from, level))
+        points.append((duck_at, cfg.ducked_db))
+        points.append((max(duck_at, region.end), cfg.ducked_db))
+        level = cfg.music_db + region.swell_after_db
+        points.append((min(duration, max(duck_at, region.end) + cfg.release), level))
+    points.append((duration, level))
+
+    cleaned: list[tuple[float, float]] = []
+    for t, db in points:
+        t = min(max(0.0, t), duration)
+        if cleaned and t < cleaned[-1][0]:
+            t = cleaned[-1][0]
+        if cleaned and abs(t - cleaned[-1][0]) < 1e-9 and abs(db - cleaned[-1][1]) < 1e-9:
+            continue
+        cleaned.append((t, db))
+    return cleaned
+
+
+def gain_at(points: list[tuple[float, float]], t: float) -> float:
+    """Reference evaluation of the envelope (used by tests and QA)."""
+    if t >= points[-1][0]:
+        return points[-1][1]
+    for (t0, d0), (t1, d1) in zip(points, points[1:]):
+        if t0 <= t < t1:
+            return d0 + (d1 - d0) * (t - t0) / (t1 - t0)
+    return points[0][1]
+
+
+def _num(x: float) -> str:
+    text = f"{x:.4f}".rstrip("0").rstrip(".")
+    text = "0" if text in ("-0", "") else text
+    return f"({text})" if text.startswith("-") else text
+
+
+def envelope_expression(points: list[tuple[float, float]]) -> str:
+    """FFmpeg expression of the envelope in dB: a flat sum of gated segments.
+
+    A flat sum (not nested ``if()``) keeps the parser's recursion depth constant, so a
+    two-hour documentary with hundreds of scenes is as safe as a 40-second test.
+    """
+    terms: list[str] = []
+    for (t0, d0), (t1, d1) in zip(points, points[1:]):
+        if t1 - t0 <= 1e-9:
+            continue
+        gate = f"gte(t,{_num(t0)})*lt(t,{_num(t1)})"
+        if abs(d1 - d0) < 1e-9:
+            terms.append(f"{gate}*{_num(d0)}")
+        else:
+            slope = (d1 - d0) / (t1 - t0)
+            terms.append(f"{gate}*({_num(d0)}+{_num(slope)}*(t-{_num(t0)}))")
+    t_last, d_last = points[-1]
+    terms.append(f"gte(t,{_num(t_last)})*{_num(d_last)}")
+    return "+".join(terms)

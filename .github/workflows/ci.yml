@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: "Also render the real demo (edge-tts + faster-whisper) and upload it"
+        type: boolean
+        default: true
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.12" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: FFmpeg version
+        run: ffmpeg -hide_banner -version
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Offline test suite
+        run: python -m pytest -q
+
+  demo:
+    if: github.event_name == 'workflow_dispatch' && inputs.demo
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: python -m pip install -r requirements.txt
+      - name: Render demo documentary audio
+        run: python -m docuforge audio build examples/demo_script.json --project demo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-audio
+          path: |
+            projects/demo/output/
+            projects/demo/logs/

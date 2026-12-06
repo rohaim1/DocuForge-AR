@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+
+# Generated production data (audio, checkpoints, logs)
+projects/
+*.part
+
+# Placeholder assets are synthesized on demand; your own files in assets/music and assets/sfx are tracked
+assets/generated/
+
+# Local model caches
+models/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

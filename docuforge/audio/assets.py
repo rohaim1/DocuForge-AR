@@ -1,16 +1,18 @@
-"""Music & SFX library with locally synthesised placeholders.
+"""Music & SFX library: real recordings first, locally synthesised placeholders as fallback.
 
 Lookup order for a name such as ``whoosh``:
 
-1. an explicit file path (``"sfx": [{"name": "my_hit"}]`` + ``assets/sfx/my_hit.wav``),
-2. your own file in ``assets/music/<name>.*`` or ``assets/sfx/<name>.*`` (wav/flac/mp3/ogg/m4a/opus),
-3. a built-in sound synthesised into ``assets/generated/`` (see ``docuforge/audio/synth.py``:
-   layered cinematic whoosh, deep boom, riser, tension drone, shimmer, heartbeat and a
-   documentary music bed).
+1. an explicit file path (``"sfx": [{"name": "path/to/hit.wav"}]``),
+2. a file in ``assets/music/<name>.*`` or ``assets/sfx/<name>.*`` (wav/flac/mp3/ogg/m4a/aac/opus).
+   The repository ships real CC0 recordings there (``whoosh``, ``boom`` - also used for
+   ``impact`` - ``tension`` and the ``doc_drone`` music bed; sources in ``assets/AUDIO_CREDITS.md``),
+3. only when no file exists: a built-in sound synthesised into ``assets/generated/`` (see
+   ``docuforge/audio/synth.py``: whoosh, deep boom, riser, tension drone, shimmer, heartbeat and a
+   documentary music bed). They are made from oscillators, filtered noise and synthetic reverb
+   only, so they carry no third-party rights.
 
-They are generated from oscillators, filtered noise and synthetic reverb only (no samples, no
-downloads), so they carry no third-party rights. Drop a file with the same name into ``assets/sfx`` or
-``assets/music`` to replace one; nothing else changes.
+Drop a file with the same name into ``assets/sfx`` or ``assets/music`` to replace a sound, or delete
+one to fall back to the synthesised version; nothing else changes.
 """
 
 from __future__ import annotations
@@ -41,6 +43,11 @@ used, so the files carry no external copyright. They are dedicated to the public
 Replace any of them by putting a file with the same base name into assets/music or
 assets/sfx (wav, flac, mp3, ogg, m4a, aac, opus).
 """
+
+
+# Names that may be served by each other's file (the built-in "boom" is the "impact" synth, and the
+# shipped recording is called boom). The requested name still decides the default placement.
+ALIASES: dict[str, tuple[str, ...]] = {"impact": ("boom",), "boom": ("impact",)}
 
 
 def _default_root() -> Path:
@@ -104,6 +111,15 @@ class AssetLibrary:
     def user_dir(self, kind: str) -> Path:
         return self.root / kind
 
+    def user_file(self, kind: str, name: str) -> Path | None:
+        """Your own (or the shipped) recording for ``name`` or one of its aliases."""
+        for candidate in (name, *ALIASES.get(name, ())):
+            for ext in AUDIO_EXTENSIONS:
+                path = self.user_dir(kind) / f"{candidate}{ext}"
+                if path.is_file():
+                    return path
+        return None
+
     def sfx_defaults(self, name: str) -> SfxDefaults:
         placeholder = PLACEHOLDERS.get(name)
         return placeholder.defaults if placeholder and placeholder.kind == "sfx" else SfxDefaults()
@@ -113,10 +129,9 @@ class AssetLibrary:
         candidate = Path(name)
         if candidate.suffix.lower() in AUDIO_EXTENSIONS and candidate.is_file():
             return candidate, "file"
-        for ext in AUDIO_EXTENSIONS:
-            user_file = self.user_dir(kind) / f"{name}{ext}"
-            if user_file.is_file():
-                return user_file, "user"
+        user_file = self.user_file(kind, name)
+        if user_file is not None:
+            return user_file, "user"
         placeholder = PLACEHOLDERS.get(name)
         if placeholder and placeholder.kind == kind:
             return self.ensure_placeholder(name), "placeholder"

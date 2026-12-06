@@ -2,7 +2,7 @@
   "version": 2,
   "project": "demo",
   "title": "مكتبة الإسكندرية: ذاكرة العالم",
-  "generated_at": "2026-12-06T04:26:11+00:00",
+  "generated_at": "2026-12-06T07:06:36+00:00",
   "audio": {
     "file": "master_audio.wav",
     "duration": 43.1,
@@ -14,9 +14,13 @@
     "video_frames": 1293
   },
   "timing_engine": "faster-whisper:small:int8",
+  "narration": {
+    "source": "tts",
+    "provider": "edge"
+  },
   "music": {
     "name": "doc_drone",
-    "source": "placeholder"
+    "source": "user"
   },
   "scenes": [
     {
@@ -45,22 +49,22 @@
           "scene_id": "s01",
           "start": 0.0,
           "file_offset": 0.0,
-          "duration": 10.0,
+          "duration": 11.0,
           "gain_db": -15.37,
           "duck": false,
-          "source": "placeholder",
-          "file": "/home/user/DocuForge-AR/assets/generated/sfx/tension.wav"
+          "source": "user",
+          "file": "/home/user/DocuForge-AR/assets/sfx/tension.ogg"
         },
         {
           "name": "whoosh",
           "scene_id": "s01",
           "start": 0.3,
           "file_offset": 0.0,
-          "duration": 1.9,
+          "duration": 1.58,
           "gain_db": -7.37,
           "duck": true,
-          "source": "placeholder",
-          "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+          "source": "user",
+          "file": "/home/user/DocuForge-AR/assets/sfx/whoosh.ogg"
         }
       ],
       "words": [
@@ -252,11 +256,11 @@
           "scene_id": "s02",
           "start": 10.83,
           "file_offset": 0.0,
-          "duration": 1.9,
+          "duration": 1.58,
           "gain_db": -7.37,
           "duck": true,
-          "source": "placeholder",
-          "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+          "source": "user",
+          "file": "/home/user/DocuForge-AR/assets/sfx/whoosh.ogg"
         }
       ],
       "words": [
@@ -440,11 +444,11 @@
           "scene_id": "s03",
           "start": 19.91,
           "file_offset": 0.0,
-          "duration": 1.9,
+          "duration": 1.58,
           "gain_db": -7.37,
           "duck": true,
-          "source": "placeholder",
-          "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+          "source": "user",
+          "file": "/home/user/DocuForge-AR/assets/sfx/whoosh.ogg"
         },
         {
           "name": "riser",
@@ -462,11 +466,11 @@
           "scene_id": "s03",
           "start": 28.76,
           "file_offset": 0.0,
-          "duration": 5.0,
+          "duration": 4.0,
           "gain_db": -4.37,
           "duck": true,
-          "source": "placeholder",
-          "file": "/home/user/DocuForge-AR/assets/generated/sfx/impact.wav"
+          "source": "user",
+          "file": "/home/user/DocuForge-AR/assets/sfx/boom.ogg"
         }
       ],
       "words": [
@@ -618,11 +622,11 @@
           "scene_id": "s04",
           "start": 29.41,
           "file_offset": 0.0,
-          "duration": 1.9,
+          "duration": 1.58,
           "gain_db": -7.37,
           "duck": true,
-          "source": "placeholder",
-          "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+          "source": "user",
+          "file": "/home/user/DocuForge-AR/assets/sfx/whoosh.ogg"
         },
         {
           "name": "shimmer",

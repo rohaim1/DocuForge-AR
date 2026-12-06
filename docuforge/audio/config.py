@@ -76,6 +76,9 @@ class AudioConfig:
     whisper: WhisperConfig = field(default_factory=WhisperConfig)
     ducking: DuckingConfig = field(default_factory=DuckingConfig)
     master: MasterConfig = field(default_factory=MasterConfig)
+    # Ready-made narration file (wav/mp3/m4a/...) used instead of TTS; scenes are found in it with
+    # Whisper. Same as voice.provider "external" + --voiceover FILE on the command line.
+    voiceover: str | None = None
     music: str | None = "doc_drone"    # asset name or file path; None disables music
     sfx_enabled: bool = True
     intro_padding: float = 1.5         # silence (music only) before the first word
@@ -173,6 +176,13 @@ def _validate(cfg: AudioConfig) -> None:
         raise ValueError("ducking.sfx_ducked_db must be between -40 and 0 dB (0 disables)")
     if cfg.ducking.sfx_attack < 0 or cfg.ducking.sfx_release < 0:
         raise ValueError("ducking.sfx_attack and ducking.sfx_release must be >= 0")
+    if cfg.voiceover is not None and not isinstance(cfg.voiceover, str):
+        raise ValueError("voiceover must be a file path")
+    if cfg.voice.provider == "external" and not cfg.voiceover:
+        raise ValueError('voice.provider "external" needs a narration file: --voiceover FILE '
+                         '(or "voiceover": "path/to/narration.wav" in the audio config)')
+    if cfg.voiceover:
+        cfg.voice.provider = "external"
     if cfg.tts_workers < 1:
         cfg.tts_workers = 1
     if cfg.frame_align_fps and not 1.0 <= float(cfg.frame_align_fps) <= 240.0:

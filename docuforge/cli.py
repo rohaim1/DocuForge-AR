@@ -2,6 +2,7 @@
 
     python -m docuforge audio build examples/demo_script.json
     python -m docuforge audio build my_script.json --project ep01 --whisper-model medium
+    python -m docuforge audio build my_script.json --voiceover narration.wav   # your own recording
     python -m docuforge audio assets            # (re)generate placeholder music & SFX
     python -m docuforge audio check FILE.wav    # integrity + loudness report for any file
     python -m docuforge audio providers         # registered TTS providers
@@ -41,7 +42,9 @@ def _build_parser() -> argparse.ArgumentParser:
     build.add_argument("--projects-dir", type=Path, default=Path("projects"))
     build.add_argument("--config", type=Path, help="JSON file with audio config overrides")
     build.add_argument("--assets", type=Path, help="asset library root (default: <repo>/assets)")
-    build.add_argument("--provider", help="TTS provider (default: edge)")
+    build.add_argument("--provider", help="TTS provider (default: edge; 'external' with --voiceover)")
+    build.add_argument("--voiceover", type=Path, metavar="FILE",
+                       help="ready-made narration (wav/mp3/m4a...) instead of TTS; scenes are found with Whisper")
     build.add_argument("--voice", help="voice name (default: ar-EG-ShakirNeural)")
     build.add_argument("--rate", type=int, help="base speaking rate in percent, e.g. -5")
     build.add_argument("--whisper-model", help="faster-whisper model: tiny/base/small/medium/large-v3 or a path")
@@ -82,6 +85,8 @@ def _build_parser() -> argparse.ArgumentParser:
     full.add_argument("--projects-dir", type=Path, default=Path("projects"))
     full.add_argument("--audio-config", type=Path, help="JSON file with audio config overrides")
     full.add_argument("--no-whisper", action="store_true")
+    full.add_argument("--voiceover", type=Path, metavar="FILE",
+                      help="ready-made narration (wav/mp3/m4a...) instead of TTS; scenes are found with Whisper")
     _video_options(full)
     return parser
 
@@ -236,7 +241,8 @@ def _cmd_full_build(args: argparse.Namespace) -> int:
     try:
         script = load_script(args.script)
         cfg = build_config(load_config_file(args.audio_config), script.audio_overrides,
-                           {"whisper": {"enabled": False}} if args.no_whisper else {})
+                           {"whisper": {"enabled": False}} if args.no_whisper else {},
+                           {"voiceover": str(args.voiceover)} if args.voiceover else {})
     except (ScriptError, ValueError, OSError) as exc:
         log.error("%s", exc)
         return 2
@@ -271,6 +277,8 @@ def _cli_overrides(args: argparse.Namespace) -> dict:
         o["sfx_enabled"] = False
     if args.workers:
         o["tts_workers"] = args.workers
+    if args.voiceover:
+        o["voiceover"] = str(args.voiceover)
     return o
 
 
@@ -328,6 +336,7 @@ def _cmd_providers(_args: argparse.Namespace) -> int:
     from docuforge.audio.tts import available_providers
 
     print("\n".join(available_providers()))
+    print("external  (a ready-made narration file: --voiceover FILE)")
     return 0
 
 

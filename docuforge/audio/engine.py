@@ -3,6 +3,8 @@
 Pipeline (each stage logs to ``<project>/logs``):
 
 1. TTS per scene (parallel, checkpointed)        -> scenes/<id>.wav
+   or, with ``voiceover`` (``--voiceover FILE``), a ready-made narration file is transcribed
+   once by Whisper, aligned to the script and cut into the same per-scene stems (external.py)
 2. Timeline with exact pauses + narration track  -> work/voice_track.wav
 3. Word timings (Whisper -> TTS boundaries -> estimate, checkpointed)
 4. Music bed + SFX plan (placeholders synthesised if no files supplied)
@@ -32,6 +34,7 @@ from .alignment import (
 from .assets import AssetLibrary
 from .config import AudioConfig, mood_preset
 from .ducking import SpeechRegion, build_envelope, build_sfx_envelope
+from .external import ExternalVoiceoverError, build_external_timeline, split_voiceover
 from .mixer import MixPlan, SfxEvent, master, render_premix
 from .qa import check_master, check_scene_stem
 from .script import Scene, Script
@@ -101,24 +104,38 @@ class AudioEngine:
                      __version__, self.project_dir.name, len(script.scenes))
             self._preflight()
             atomic_write_json(self.project_dir / "script.json", script.to_dict())
-            provider = self._provider or create_provider(self.cfg.voice.provider, **self.cfg.voice.options)
+            aligner = WhisperAligner(self.cfg.whisper) if self.cfg.whisper.enabled else None
+            narration: dict = {"source": "tts", "provider": self.cfg.voice.provider}
 
             t = time.monotonic()
-            audios = self._render_scenes(script.scenes, provider, state, force, force_scenes)
-            stages["tts"] = time.monotonic() - t
+            if self.cfg.voiceover:
+                try:
+                    split = split_voiceover(Path(self.cfg.voiceover), script.scenes, self.cfg, self.scenes_dir,
+                                            self.work_dir, state, aligner, degradations)
+                except ExternalVoiceoverError as exc:
+                    raise EngineError(str(exc)) from exc
+                audios, narration = split.audios, split.info
+                timings = {sid: SceneTiming(x.words, x.source, x.match_ratio, x.transcript)
+                           for sid, x in split.timings.items()}
+                stages["voiceover"] = time.monotonic() - t
+                timeline = build_external_timeline(script.scenes, audios, self.cfg)
+            else:
+                provider = self._provider or create_provider(self.cfg.voice.provider, **self.cfg.voice.options)
+                audios = self._render_scenes(script.scenes, provider, state, force, force_scenes)
+                stages["tts"] = time.monotonic() - t
+                timeline = build_timeline(script.scenes, audios, self.cfg)
 
             t = time.monotonic()
-            timeline = build_timeline(script.scenes, audios, self.cfg)
             voice_path = self.work_dir / "voice_track.wav"
             write_voice_track(timeline, audios, voice_path)
             log.info("Narration track: %.3fs (%d samples @ %d Hz)",
                      timeline.duration, timeline.total_samples, timeline.sample_rate)
             stages["assemble"] = time.monotonic() - t
 
-            t = time.monotonic()
-            aligner = WhisperAligner(self.cfg.whisper) if self.cfg.whisper.enabled else None
-            timings = self._align(script.scenes, audios, state, aligner, degradations)
-            stages["alignment"] = time.monotonic() - t
+            if not self.cfg.voiceover:
+                t = time.monotonic()
+                timings = self._align(script.scenes, audios, state, aligner, degradations)
+                stages["alignment"] = time.monotonic() - t
 
             t = time.monotonic()
             voice_loudness = measure_loudness(voice_path)
@@ -140,7 +157,7 @@ class AudioEngine:
             stages["qa"] = time.monotonic() - t
 
             timestamps = self._timestamps(script, timeline, audios, timings, plan, music_info,
-                                          master_stats, aligner)
+                                          master_stats, aligner, narration)
             timestamps_path = self.output_dir / "timestamps.json"
             atomic_write_json(timestamps_path, timestamps)
 
@@ -159,6 +176,7 @@ class AudioEngine:
                            "mix": mix_label, "limiter": master_result.limiter,
                            "gain_db": round(master_result.gain_db, 2), **master_stats},
                 "loudness": {"voice_track": voice_loudness.to_dict(), "premix": master_result.premix.to_dict()},
+                "narration": narration,
                 "scenes": {
                     "total": len(script.scenes),
                     "rendered": sum(1 for a in audios.values() if not a.cached),
@@ -408,7 +426,7 @@ class AudioEngine:
 
     # ------------------------------------------------------------------ outputs
     def _timestamps(self, script: Script, timeline: Timeline, audios, timings, plan: MixPlan,
-                    music_info: dict, master_stats: dict, aligner) -> dict:
+                    music_info: dict, master_stats: dict, aligner, narration: dict | None = None) -> dict:
         sr = timeline.sample_rate
         sfx_by_scene: dict[str, list[dict]] = {}
         for event in plan.sfx:
@@ -430,7 +448,7 @@ class AudioEngine:
                 "segment_end": round(segment_end, 6),
                 "speech_start": round(slot.speech_start / sr, 3),
                 "speech_end": round(slot.speech_end / sr, 3),
-                "pause_after": scene.pause_after,
+                "pause_after": slot.pause_after,   # the speaker's real pause with an external voiceover
                 "pause_end": round(slot.pause_end / sr, 3),
                 "timing_source": timing.source,
                 "match_ratio": round(timing.match_ratio, 3),
@@ -458,6 +476,8 @@ class AudioEngine:
                 "video_frames": video_frames,
             },
             "timing_engine": aligner.label if aligner else None,
+            "narration": {k: (narration or {}).get(k) for k in ("source", "provider", "file", "scene_split")
+                          if (narration or {}).get(k) is not None} or None,
             "music": {k: music_info.get(k) for k in ("name", "source") if k in music_info} or None,
             "scenes": scenes_out,
         }

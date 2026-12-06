@@ -25,7 +25,7 @@ def utc_now() -> str:
 
 
 class StateStore:
-    def __init__(self, path: Path, sections: tuple[str, ...] = ("scenes", "alignment")):
+    def __init__(self, path: Path, sections: tuple[str, ...] = ("scenes", "alignment", "external")):
         self.path = Path(path)
         self.sections = sections
         self._lock = threading.RLock()

@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import shutil
 import subprocess
 import tempfile
 import time
+import uuid
 from dataclasses import dataclass, field
 from fractions import Fraction
 from functools import lru_cache
@@ -31,7 +33,7 @@ from typing import Iterator
 from PIL import Image
 
 from docuforge.core.ffmpeg import FFmpegError, ffmpeg_bin
-from docuforge.core.fsutil import sha256_json
+from docuforge.core.fsutil import remove_quietly, replace_with_retry, sha256_json
 
 from .config import VideoConfig
 from .motion import FrameSource, PlateSource, SourceError, VideoSource, load_still, plan_move
@@ -41,8 +43,11 @@ from .timeline import VideoTimeline
 
 log = logging.getLogger(__name__)
 
-RENDER_VERSION = 1
+RENDER_VERSION = 2
 COLOR_TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+# Recent FFmpeg (7.1+) encoders take colour metadata from the frames, not only from the options
+# above: raw RGB input has no primaries/transfer, so they would be written as "unknown".
+BT709_FRAMES = ["setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"]
 
 
 # --------------------------------------------------------------------------- capabilities
@@ -423,6 +428,7 @@ def segment_filter(seg: Segment, ctx: RenderContext, overlay_rel: str | None, lu
     chain.append("format=yuv420p")
     if cfg.grade.grain > 0:
         chain.append(f"noise=c0s={int(cfg.grade.grain)}:c0f=t")
+    chain += BT709_FRAMES
     return ",".join(chain)
 
 
@@ -431,7 +437,8 @@ def encode_segment(seg: Segment, frames: Iterator[Image.Image], ctx: RenderConte
     """Pipe frames into FFmpeg; returns the render speed in frames per second."""
     W, H = ctx.canvas
     vf = segment_filter(seg, ctx, overlay_rel, lut_name)
-    tmp = seg.path.with_name(seg.path.stem + ".part.mp4")
+    # unique per attempt: a killed encoder's file can stay locked for a moment on Windows
+    tmp = seg.path.with_name(f"{seg.path.stem}.{os.getpid()}-{uuid.uuid4().hex[:8]}.part.mp4")
     seg.path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [ffmpeg_bin(), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-framerate", str(ctx.fps), "-i", "pipe:0",
@@ -455,17 +462,19 @@ def encode_segment(seg: Segment, frames: Iterator[Image.Image], ctx: RenderConte
         except BaseException:
             proc.kill()
             proc.wait()
-            if tmp.exists():
-                tmp.unlink()
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+            remove_quietly(tmp)          # never let cleanup hide the real error
             raise
         if code != 0 or written != seg.frames:
             err.seek(0)
             text = err.read().decode("utf-8", "replace")
-            if tmp.exists():
-                tmp.unlink()
+            remove_quietly(tmp)
             raise FFmpegError(f"segment {seg.scene_id} ({ctx.fmt}): ffmpeg exited with code {code} "
                               f"after {written}/{seg.frames} frames", cmd, text)
-    tmp.replace(seg.path)
+    replace_with_retry(tmp, seg.path)
     elapsed = max(1e-6, time.monotonic() - started)
     return seg.frames / elapsed
 

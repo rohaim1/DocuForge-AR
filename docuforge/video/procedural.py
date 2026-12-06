@@ -14,10 +14,14 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
+import threading
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+from docuforge.core.fsutil import replace_with_retry
 
 log = logging.getLogger(__name__)
 
@@ -188,19 +192,26 @@ def render_plate(width: int, height: int, style: str, seed: int, background: str
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
 
 
+_PLATE_LOCK = threading.Lock()
+
+
 def cached_plate(cache_dir: Path, width: int, height: int, style: str, seed: int,
                  background: str, accent: str) -> Image.Image:
+    """Render a plate once and reuse it from ``cache_dir``. Thread-safe: neighbouring scene
+    segments rendered in parallel open the same plate (a transition belongs to the previous
+    segment), so creation is serialised and written under a process-unique temp name."""
     name = f"plate_v{PLATE_VERSION}_{style}_{seed}_{width}x{height}_{background.strip('#')}_{accent.strip('#')}.png"
     path = Path(cache_dir) / name
-    if path.is_file():
-        try:
-            with Image.open(path) as im:
-                return im.convert("RGB")
-        except OSError:
-            log.warning("cached plate %s is unreadable; regenerating", path.name)
-    plate = render_plate(width, height, style, seed, background, accent)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.stem + ".part.png")
-    plate.save(tmp, compress_level=1)
-    tmp.replace(path)
+    with _PLATE_LOCK:
+        if path.is_file():
+            try:
+                with Image.open(path) as im:
+                    return im.convert("RGB")
+            except OSError:
+                log.warning("cached plate %s is unreadable; regenerating", path.name)
+        plate = render_plate(width, height, style, seed, background, accent)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.stem}.{os.getpid()}.part.png")
+        plate.save(tmp, compress_level=1)
+        replace_with_retry(tmp, path)
     return plate

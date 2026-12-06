@@ -175,7 +175,9 @@ class VideoEngine:
     def _preflight(self) -> None:
         self.work_root.mkdir(parents=True, exist_ok=True)
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        for leftover in list(self.work_root.rglob("*.part.mp4")) + list(self.output_dir.glob("*.tmp*.mp4")):
+        leftovers = [*self.work_root.rglob("*.part.mp4"), *self.work_root.rglob("*.part.png"),
+                     *self.output_dir.glob("*.tmp*.mp4")]
+        for leftover in leftovers:
             try:
                 leftover.unlink()
                 log.debug("removed leftover %s", leftover)

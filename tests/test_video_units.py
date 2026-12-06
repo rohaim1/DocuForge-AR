@@ -166,3 +166,15 @@ def test_caption_scrim_darkens_only_the_caption_area(fmt, canvas):
     assert scrim_mask(build_video_config({"captions": {"scrim": 0}}), fmt, canvas) is None
     assert scrim_mask(build_video_config({"captions": {"box": True}}), fmt, canvas) is None
     assert scrim_mask(build_video_config({"captions": {"mode": "off"}}), fmt, canvas) is None
+
+
+def test_plate_cache_is_safe_under_parallel_segments(tmp_path):
+    """Neighbouring segments rendered by different workers open the same plate at once."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from docuforge.video.procedural import cached_plate
+    with ThreadPoolExecutor(8) as pool:
+        plates = list(pool.map(lambda _: cached_plate(tmp_path, 160, 90, "grid", 7, "#062C29", "#C9E94D"),
+                               range(16)))
+    assert len({p.tobytes() for p in plates}) == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["plate_v1_grid_7_160x90_062C29_C9E94D.png"]

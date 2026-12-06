@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -61,3 +62,33 @@ def temp_path_for(path: Path) -> Path:
     """Sibling temp path with the same extension (FFmpeg infers formats from extensions)."""
     path = Path(path)
     return path.with_name(f"{path.stem}.tmp{os.getpid()}{path.suffix}")
+
+
+def remove_quietly(path: Path, attempts: int = 10, delay: float = 0.1) -> bool:
+    """Delete a file without ever raising (used in cleanup paths, where an error must not mask
+    the original exception). Retries briefly because on Windows a process that has just been
+    killed, or an antivirus scan, can keep a new file open for a moment. True if it is gone."""
+    for attempt in range(attempts):
+        try:
+            Path(path).unlink()
+            return True
+        except FileNotFoundError:
+            return True
+        except OSError:
+            if attempt == attempts - 1:
+                return False
+            time.sleep(delay * (attempt + 1))
+    return False
+
+
+def replace_with_retry(src: Path, dst: Path, attempts: int = 10, delay: float = 0.1) -> None:
+    """``os.replace`` that tolerates the short-lived sharing violations Windows reports
+    (PermissionError) right after a file was written by another process."""
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay * (attempt + 1))

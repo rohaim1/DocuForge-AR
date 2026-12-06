@@ -1,15 +1,15 @@
 {
   "status": "ok",
   "docuforge_version": "0.2.0",
-  "finished_at": "2026-12-06T03:46:18+00:00",
-  "elapsed_seconds": 48.89,
+  "finished_at": "2026-12-06T03:56:03+00:00",
+  "elapsed_seconds": 215.87,
   "stage_seconds": {
     "timeline": 0.1,
     "visuals": 0.07,
-    "render_landscape": 15.74,
-    "preview_landscape": 8.89,
-    "render_vertical": 15.79,
-    "preview_vertical": 8.3
+    "render_landscape": 99.2,
+    "preview_landscape": 8.73,
+    "render_vertical": 99.38,
+    "preview_vertical": 8.39
   },
   "ffmpeg": {
     "path": "/usr/bin/ffmpeg",
@@ -158,10 +158,10 @@
       ],
       "segments": {
         "total": 4,
-        "rendered": 0,
-        "from_checkpoint": 4
+        "rendered": 4,
+        "from_checkpoint": 0
       },
-      "render_fps": null,
+      "render_fps": 8.3,
       "assembly": "stream copy",
       "encoder": "libx264",
       "overlays": true,
@@ -280,10 +280,10 @@
       ],
       "segments": {
         "total": 4,
-        "rendered": 0,
-        "from_checkpoint": 4
+        "rendered": 4,
+        "from_checkpoint": 0
       },
-      "render_fps": null,
+      "render_fps": 8.2,
       "assembly": "stream copy",
       "encoder": "libx264",
       "overlays": true,

@@ -159,6 +159,7 @@ def test_decode_failure_mid_render_falls_back(project, tmp_path, monkeypatch):
     assert any("[s04] visual failed while rendering" in d for d in result.degradations)
     shots = {s["id"]: s["shots"] for s in result.report["timeline"]["scenes"]}
     assert shots["s04"][0]["kind"] == "video"                 # resolved as video, rendered as fallback
+    assert not list((project / "work").rglob("*.part.*"))      # the killed encoders left no temp files
 
 
 # ----------------------------------------------------------------------------- Pexels (fake API)

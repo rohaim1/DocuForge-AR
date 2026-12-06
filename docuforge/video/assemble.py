@@ -11,7 +11,7 @@ from docuforge.core.ffmpeg import run_ffmpeg
 from docuforge.core.fsutil import temp_path_for
 
 from .config import VideoConfig
-from .render import COLOR_TAGS, encoder_args, movie_timescale_args
+from .render import BT709_FRAMES, COLOR_TAGS, encoder_args, movie_timescale_args
 
 log = logging.getLogger(__name__)
 
@@ -76,7 +76,7 @@ def make_preview(src: Path, out_path: Path, cfg: VideoConfig, fmt: str, *, audio
     try:
         run_ffmpeg([
             *inputs,
-            "-vf", f"{scale}:flags=lanczos,format=yuv420p",
+            "-vf", ",".join([f"{scale}:flags=lanczos", "format=yuv420p", *BT709_FRAMES]),
             "-c:v", "libx264", "-preset", p.preset, "-crf", str(p.crf), "-profile:v", "high", *COLOR_TAGS,
             "-c:a", "aac", "-b:a", p.audio_bitrate, "-ar", str(sample_rate), "-ac", "2", *trim,
             *movie_timescale_args(sample_rate, fps), "-movflags", "+faststart", str(tmp),

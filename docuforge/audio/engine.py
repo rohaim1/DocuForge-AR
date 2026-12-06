@@ -31,7 +31,7 @@ from .alignment import (
 )
 from .assets import AssetLibrary
 from .config import AudioConfig, mood_preset
-from .ducking import SpeechRegion, build_envelope
+from .ducking import SpeechRegion, build_envelope, build_sfx_envelope
 from .mixer import MixPlan, SfxEvent, master, render_premix
 from .qa import check_master, check_scene_stem
 from .script import Scene, Script
@@ -345,7 +345,11 @@ class AudioEngine:
                                             voice_lufs, degradations)
                     if event:
                         plan.sfx.append(event)
-            log.info("SFX: %d cue(s) placed", len(plan.sfx))
+            if self.cfg.ducking.sfx_ducked_db < 0 and any(e.duck for e in plan.sfx):
+                regions = [SpeechRegion(slot.speech_start / sr, slot.speech_end / sr) for slot in timeline.slots]
+                plan.sfx_envelope = build_sfx_envelope(regions, timeline.duration, self.cfg.ducking)
+            log.info("SFX: %d cue(s) placed (%d lowered %.0f dB under narration)", len(plan.sfx),
+                     sum(e.duck for e in plan.sfx) if plan.sfx_envelope else 0, self.cfg.ducking.sfx_ducked_db)
         return plan, music_info
 
     def _sfx_event(self, scene, cue, slot, sr, total, voice_lufs, degradations) -> SfxEvent | None:
@@ -376,7 +380,8 @@ class AudioEngine:
         if when >= total or when + info.duration <= 0:
             degradations.append(f"[{scene.id}] sfx '{cue.name}' falls outside the programme; skipped")
             return None
-        return SfxEvent(cue.name, path, when, gain, info.duration, scene.id, origin)
+        duck = cue.duck if cue.duck is not None else defaults.duck
+        return SfxEvent(cue.name, path, when, gain, info.duration, scene.id, origin, duck)
 
     def _mix_with_fallbacks(self, plan: MixPlan, master_path: Path, degradations: list[str]):
         attempts: list[tuple[str, MixPlan]] = [("full", plan)]

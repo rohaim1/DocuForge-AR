@@ -200,9 +200,12 @@ def write_srt(captions: list[Caption], path: Path) -> None:
 # --------------------------------------------------------------------------- document
 
 class OverlayBuilder:
-    def __init__(self, timeline: VideoTimeline, cfg: VideoConfig, fmt: str, procedural: dict[str, str]):
-        """``procedural`` maps scene id -> procedural style for scenes drawn procedurally."""
+    def __init__(self, timeline: VideoTimeline, cfg: VideoConfig, fmt: str, procedural: dict[str, str],
+                 labels: list[tuple[float, float, str]] | None = None):
+        """``procedural`` maps scene id -> procedural style for scenes drawn procedurally;
+        ``labels`` are ``(start_s, end_s, text)`` source notes (see :func:`shot_labels`)."""
         self.tl, self.cfg, self.fmt = timeline, cfg, fmt
+        self.labels = labels or []
         self.W, self.H = cfg.size(fmt)
         self.u = min(self.W, self.H) / 1080.0
         self.vertical = fmt == "vertical"
@@ -222,7 +225,7 @@ class OverlayBuilder:
         c, cards, u, H = self.cfg.captions, self.cfg.cards, self.u, self.H
         size = (c.vertical_size if self.vertical else c.size) * H
         white = "#FFFFFF"
-        border, outline, shadow = (3, 0.6 * u * 10, 0) if c.box else (1, c.outline * u, 1.6 * u)
+        border, outline, shadow = (3, 0.6 * u * 10, 0) if c.box else (1, c.outline * u, c.shadow * u)
         margin_h = int(self.W * (0.07 if self.vertical else 0.08))
         margin_v = int(H * (c.vertical_margin if self.vertical else c.margin))
         box_or_outline = ass_color(c.outline_color, 0x30 if c.box else 0x10)
@@ -234,7 +237,8 @@ class OverlayBuilder:
         dark = ass_color("#000000", 0x70)
         title_size = 0.075 * min(self.W, self.H) * (0.85 if self.vertical else 1.0)
         return [
-            style("Caption", c.font, size, ass_color(c.color), box_or_outline, ass_color("#000000", 0x80),
+            style("Caption", c.font, size, ass_color(c.color), box_or_outline,
+                  ass_color("#000000", round(255 * (1 - c.shadow_alpha))),
                   c.bold, outline, shadow, 2, margin_h, margin_h, margin_v, border),
             style("Title", cards.font, title_size, ass_color(white), dark, dark, True, 0, 2.5 * u,
                   ml=margin_h, mr=margin_h),
@@ -243,11 +247,13 @@ class OverlayBuilder:
             style("CardBig", cards.font, 0.082 * min(self.W, self.H), ass_color(self.accent), dark, dark, True,
                   0, 2 * u),
             style("CardText", cards.font, 0.044 * min(self.W, self.H), ass_color(white), dark, dark, True, 0, 2 * u),
-            style("CardSub", c.font, 0.030 * min(self.W, self.H), ass_color(white, 0x30), dark, dark, False,
+            style("CardSub", c.font, 0.034 * min(self.W, self.H), ass_color(white, 0x30), dark, dark, False,
                   0, 1.5 * u),
             style("Quote", c.font, 0.052 * min(self.W, self.H), ass_color(white), dark, dark, True, 0, 2 * u,
                   ml=margin_h, mr=margin_h),
             style("Hud", cards.font, 0.034 * min(self.W, self.H), ass_color(white, 0x50), dark, dark, True, 0, 0),
+            style("Label", c.font, 0.022 * min(self.W, self.H), ass_color(white, 0x40), dark,
+                  ass_color("#000000", 0x60), False, 0.8 * u, 1.2 * u),
             style("Shape", "Arial", 20, ass_color(self.accent), ass_color(self.accent), dark, False, 0, 0),
         ]
 
@@ -292,7 +298,16 @@ class OverlayBuilder:
             self._cards()
         if self.cfg.captions.enabled and self.cfg.captions.mode != "off":
             self._captions()
+        self._labels()
         return self
+
+    def _labels(self) -> None:
+        """Source notes ("AI-generated image · pollinations.ai") in the bottom-left corner,
+        mirroring the scene counter; shown whether or not the HUD is on."""
+        W, H, u = self.W, self.H, self.u
+        m = 0.035 * min(W, H) + 2 * max(2.0, 2.6 * u) + 0.010 * min(W, H)
+        for start, end, text in self.labels:
+            self.add(3, start, end, "Label", f"{{\\an1\\pos({m:.0f},{H - m:.0f})\\fad(500,400)}}{RLM}{escape(text)}")
 
     def _hud(self) -> None:
         hud, u, W, H, D = self.cfg.hud, self.u, self.W, self.H, self.tl.duration
@@ -497,6 +512,30 @@ class OverlayBuilder:
                      f"{{\\fscx112\\fscy112\\t(0,90,\\fscx100\\fscy100)\\c{acc}}}{RLM}{text}")
         self.captions = build_captions(self.tl.scenes, c.line_chars, c.max_lines, c.max_duration,
                                        c.min_duration, self.tl.duration)
+
+
+def shot_labels(entries, timeline: VideoTimeline, cfg: VideoConfig) -> list[tuple[float, float, str]]:
+    """When each AI-generated still is on screen, as ``(start_s, end_s, text)`` spans: from the
+    middle of its incoming transition to the middle of the outgoing one, consecutive AI shots
+    merged into one span."""
+    text = (cfg.providers.ai.label or "").strip()
+    if not text:
+        return []
+    spans: list[list] = []
+    for i, entry in enumerate(entries):
+        credit = entry.shot.credit or {}
+        if credit.get("kind") != "ai-image":
+            continue
+        label = f"{text} · {credit['source']}" if credit.get("source") else text
+        start = entry.g0 + entry.t_in / 2
+        nxt = entries[i + 1] if i + 1 < len(entries) else None
+        end = entry.g1 - (nxt.t_in / 2 if nxt is not None and nxt.g0 < entry.g1 else 0)
+        if spans and spans[-1][2] == label and start - spans[-1][1] <= 1:
+            spans[-1][1] = end
+        else:
+            spans.append([start, end, label])
+    fps = float(timeline.fps)
+    return [(s / fps, e / fps, label) for s, e, label in spans]
 
 
 def strip_rlm(text: str) -> str:

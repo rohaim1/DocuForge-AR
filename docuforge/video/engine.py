@@ -26,7 +26,7 @@ from docuforge.core.logging_setup import attach_project_logs, detach_handlers
 from .assemble import assemble, make_preview
 from .config import VideoConfig, build_video_config
 from .motion import SourceError
-from .overlays import OverlayBuilder, write_srt
+from .overlays import OverlayBuilder, shot_labels, write_srt
 from .providers import ProceduralProvider, ProviderContext, Shot, VisualProvider, create_visual_provider
 from .qa import check_video
 from .render import (Compositor, RenderContext, Segment, copy_if_changed, encode_segment, h264_encoder,
@@ -212,27 +212,53 @@ class VideoEngine:
                               cache_dir=self.project_dir / "cache", degradations=degradations)
         shots: dict[str, list[Shot]] = {}
         for scene in tl.scenes:
-            chosen: list[Shot] = []
+            chosen = self._scene_shots(scene, providers, ctx, cfg, degradations)
             forced = scene.visual.provider
-            for p in providers:
-                if forced and p.name != forced:
-                    continue
-                if not p.available()[0]:
-                    continue
-                try:
-                    chosen = p.find(scene, ctx)
-                except Exception as exc:  # a provider bug must never stop the render
-                    degradations.append(f"[{scene.id}] provider {p.name} failed: {exc}")
-                    log.exception("[%s] provider %s failed", scene.id, p.name)
-                    chosen = []
-                if chosen:
-                    break
             if forced and not chosen and forced != "procedural":
                 degradations.append(f"[{scene.id}] forced provider '{forced}' returned nothing; procedural used")
             shots[scene.id] = chosen or [procedural_shot(scene)]
             log.info("[%s] visual: %s", scene.id, ", ".join(
                 f"{s.kind}:{s.path.name if s.path else s.style} ({s.origin})" for s in shots[scene.id]))
         return shots, info
+
+    @staticmethod
+    def _scene_shots(scene, providers: list[VisualProvider], ctx: ProviderContext, cfg: VideoConfig,
+                     degradations: list[str]) -> list[Shot]:
+        """Your own files win outright. Otherwise generated images and stock footage share the
+        scene's shot budget (about one shot per ``shot_seconds``), each later source that wants
+        the scene keeping at least one slot, so a scene can open on its AI illustration and cut
+        to real B-roll. Procedural plates are used only when nothing else delivered."""
+        seconds = scene.segment_end - scene.segment_start
+        budget = max(1, min(int(cfg.providers.max_shots), int(seconds // float(cfg.providers.shot_seconds))))
+        forced = scene.visual.provider
+        candidates = [p for p in providers if (not forced or p.name == forced) and p.available()[0]]
+        chosen: list[Shot] = []
+
+        def ask(p: VisualProvider, slots: int) -> list[Shot]:
+            ctx.budget = slots
+            try:
+                return p.find(scene, ctx) or []
+            except Exception as exc:  # a provider bug must never stop the render
+                degradations.append(f"[{scene.id}] provider {p.name} failed: {exc}")
+                log.exception("[%s] provider %s failed", scene.id, p.name)
+                return []
+            finally:
+                ctx.budget = 0
+
+        for i, p in enumerate(candidates):
+            if p.name in SHARED_PROVIDERS:
+                later = [q for q in candidates[i + 1:] if q.name in SHARED_PROVIDERS and q.wants(scene, ctx)]
+                slots = budget - len(chosen)
+                if slots <= 0:
+                    break
+                chosen += ask(p, max(1, slots - len(later)))[:slots]
+                continue
+            if chosen:
+                break                    # exclusive sources (local, procedural, custom) never mix in
+            got = ask(p, budget)
+            if got:
+                return got
+        return chosen
 
     def _render_format(self, fmt: str, tl: VideoTimeline, cfg: VideoConfig, shots: dict[str, list[Shot]],
                        state: StateStore, force: bool, degradations: list[str]):
@@ -263,12 +289,12 @@ class VideoEngine:
         speeds: list[float] = []
         for attempt in range(4):
             procedural = {sid: s[0].style for sid, s in shots.items() if s and s[0].kind == "procedural"}
-            overlay = OverlayBuilder(tl, cfg, fmt, procedural).build()
+            entries = plan_track(tl, shots, cfg)
+            overlay = OverlayBuilder(tl, cfg, fmt, procedural, shot_labels(entries, tl, cfg)).build()
             overlay_rel = None
             if use_overlay:
                 (fmt_dir / "overlay.ass").write_text(overlay.document(), encoding="utf-8")
                 overlay_rel = f"{fmt}/overlay.ass"
-            entries = plan_track(tl, shots, cfg)
             ctx = RenderContext(cfg=cfg, fmt=fmt, canvas=(W, H), fps=tl.fps, plate_dir=self.work_root / "plates")
             segments = []
             for i, scene in enumerate(tl.scenes):
@@ -376,6 +402,9 @@ class VideoEngine:
         compositor = Compositor(entries, ctx)
         return encode_segment(seg, compositor.frames(seg.g0, seg.g1), ctx, ctx.plate_dir.parent,
                               overlay_rel, lut_name, codec)
+
+
+SHARED_PROVIDERS = ("ai", "pexels")   # generated images and stock footage can share a scene
 
 
 def procedural_shot(scene) -> Shot:

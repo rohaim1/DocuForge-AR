@@ -99,6 +99,7 @@ def _video_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--no-hud", action="store_true")
     p.add_argument("--no-cards", action="store_true")
     p.add_argument("--no-pexels", action="store_true", help="never call the Pexels API")
+    p.add_argument("--no-ai", action="store_true", help="no AI image generation (local files, Pexels, procedural)")
     p.add_argument("--grade", help="documentary | warm_archive | cold_mystery | neutral | none")
     p.add_argument("--transition", choices=["dissolve", "dip", "cut"])
     p.add_argument("--preset", help="x264 preset (ultrafast ... veryslow)")
@@ -128,7 +129,9 @@ def _video_overrides(args: argparse.Namespace) -> dict:
     if args.no_cards:
         o["cards"] = {"enabled": False}
     if args.no_pexels:
-        o["providers"] = {"pexels": {"enabled": False}}
+        o.setdefault("providers", {})["pexels"] = {"enabled": False}
+    if args.no_ai:
+        o.setdefault("providers", {})["ai"] = {"enabled": False}
     if args.grade:
         o["grade"] = {"preset": args.grade}
     if args.transition:
@@ -219,8 +222,10 @@ def _cmd_video_providers(_args: argparse.Namespace) -> int:
 
     load_dotenv()
     for name in visual_provider_names():
-        ok, reason = create_visual_provider(name).available()
-        print(f"{name:11} {'available' if ok else 'unavailable'}{f'  ({reason})' if reason else ''}")
+        provider = create_visual_provider(name)
+        ok, reason = provider.available()
+        detail = reason or (provider.describe() if hasattr(provider, "describe") else "")
+        print(f"{name:11} {'available' if ok else 'unavailable'}{f'  ({detail})' if detail else ''}")
     return 0
 
 

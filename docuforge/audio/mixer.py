@@ -2,6 +2,7 @@
 
 Stage 1 (premix, 32-bit float so nothing clips yet):
     narration + ducked, faded music bed + time-placed SFX  ->  ``premix.wav``
+    (the SFX that may be lowered under narration share one bus with their own gain envelope)
 Stage 2 (master):
     static gain to the loudness target (EBU R128 measurement)
     -> oversampled brick-wall limiter (``alimiter``) at the ceiling  ->  ``master_audio.wav``
@@ -35,12 +36,13 @@ class SfxEvent:
     duration: float
     scene_id: str
     origin: str = "placeholder"
+    duck: bool = True            # lowered under narration (with MixPlan.sfx_envelope)
 
     def to_dict(self) -> dict:
         return {
             "name": self.name, "scene_id": self.scene_id, "start": round(max(0.0, self.time), 3),
             "file_offset": round(max(0.0, -self.time), 3), "duration": round(self.duration, 3),
-            "gain_db": round(self.gain_db, 2), "source": self.origin, "file": str(self.path),
+            "gain_db": round(self.gain_db, 2), "duck": self.duck, "source": self.origin, "file": str(self.path),
         }
 
 
@@ -52,6 +54,7 @@ class MixPlan:
     music_gain_db: float = 0.0
     envelope: list[tuple[float, float]] = field(default_factory=list)
     sfx: list[SfxEvent] = field(default_factory=list)
+    sfx_envelope: list[tuple[float, float]] = field(default_factory=list)   # empty: SFX not ducked
 
 
 def _layout(channels: int) -> str:
@@ -102,8 +105,18 @@ def build_premix_graph(plan: MixPlan, cfg: AudioConfig) -> tuple[list[str], str]
         parts.append(f"volume={event.gain_db:.3f}dB")
         parts.append(f"adelay=delays={round(start * sr)}S:all=1")
         chains.append(",".join(parts) + f"[sfx{n}]")
-        labels.append(f"[sfx{n}]")
         idx += 1
+
+    ducked = [f"[sfx{n}]" for n, e in enumerate(plan.sfx) if e.duck and plan.sfx_envelope]
+    labels += [f"[sfx{n}]" for n, e in enumerate(plan.sfx) if not (e.duck and plan.sfx_envelope)]
+    if ducked:
+        bus = (f"{''.join(ducked)}amix=inputs={len(ducked)}:duration=longest:dropout_transition=0:normalize=0,"
+               if len(ducked) > 1 else f"{ducked[0]}anull,")
+        chains.append(
+            f"{bus}asetnsamples=n={ENVELOPE_BLOCK}:p=0,"
+            f"volume=volume='pow(10,({envelope_expression(plan.sfx_envelope)})/20)':eval=frame[sfxbus]"
+        )
+        labels.append("[sfxbus]")
 
     if len(labels) == 1:
         chains.append("[voice]anull[mix]")

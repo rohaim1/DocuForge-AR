@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from docuforge.core.ffmpeg import FFmpegError, ffmpeg_bin, probe_json
 
@@ -134,6 +134,9 @@ class PlateSource(FrameSource):
         size = (max(W, round(iw * cover * self.k)), max(H, round(ih * cover * self.k)))
         self.work = image.resize(size, Image.Resampling.LANCZOS, reducing_gap=3.0) \
             if size != image.size else image.copy()
+        enlarge = size[0] / iw
+        if enlarge > 1.3:          # small sources (e.g. 1024 px AI images): restore some edge crispness
+            self.work = self.work.filter(ImageFilter.UnsharpMask(radius=0.7 * enlarge, percent=45, threshold=3))
         self.sx = size[0] / (iw * cover)                   # actual scale (after rounding)
         self.sy = size[1] / (ih * cover)
 

@@ -39,16 +39,29 @@ def merge_regions(regions: list[SpeechRegion], min_gap: float) -> list[SpeechReg
 
 def build_envelope(regions: list[SpeechRegion], duration: float, cfg: DuckingConfig) -> list[tuple[float, float]]:
     """Breakpoints ``(time_s, gain_db)`` of a piecewise-linear music gain curve."""
-    points: list[tuple[float, float]] = [(0.0, cfg.music_db)]
-    level = cfg.music_db
-    for region in merge_regions(regions, cfg.min_gap):
-        duck_from = max(points[-1][0], region.start - cfg.attack)
+    return duck_points(regions, duration, open_db=cfg.music_db, ducked_db=cfg.ducked_db, attack=cfg.attack,
+                       release=cfg.release, min_gap=cfg.min_gap, swell=True)
+
+
+def build_sfx_envelope(regions: list[SpeechRegion], duration: float,
+                       cfg: DuckingConfig) -> list[tuple[float, float]]:
+    """Gain curve of the sound-effects bus: 0 dB in pauses, ``sfx_ducked_db`` under narration."""
+    return duck_points(regions, duration, open_db=0.0, ducked_db=cfg.sfx_ducked_db, attack=cfg.sfx_attack,
+                       release=cfg.sfx_release, min_gap=cfg.min_gap, swell=False)
+
+
+def duck_points(regions: list[SpeechRegion], duration: float, *, open_db: float, ducked_db: float, attack: float,
+                release: float, min_gap: float, swell: bool) -> list[tuple[float, float]]:
+    points: list[tuple[float, float]] = [(0.0, open_db)]
+    level = open_db
+    for region in merge_regions(regions, min_gap):
+        duck_from = max(points[-1][0], region.start - attack)
         duck_at = max(duck_from, region.start)
         points.append((duck_from, level))
-        points.append((duck_at, cfg.ducked_db))
-        points.append((max(duck_at, region.end), cfg.ducked_db))
-        level = cfg.music_db + region.swell_after_db
-        points.append((min(duration, max(duck_at, region.end) + cfg.release), level))
+        points.append((duck_at, ducked_db))
+        points.append((max(duck_at, region.end), ducked_db))
+        level = open_db + (region.swell_after_db if swell else 0.0)
+        points.append((min(duration, max(duck_at, region.end) + release), level))
     points.append((duration, level))
 
     cleaned: list[tuple[float, float]] = []

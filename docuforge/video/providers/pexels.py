@@ -55,6 +55,9 @@ class PexelsProvider(VisualProvider):
         return True, ""
 
     # ------------------------------------------------------------------ search
+    def wants(self, scene, ctx: ProviderContext) -> bool:
+        return bool(scene.visual.queries) and ctx.cfg.providers.pexels.enabled and self.available()[0]
+
     def find(self, scene, ctx: ProviderContext) -> list[Shot]:
         ok, _ = self.available()
         pcfg = ctx.cfg.providers.pexels
@@ -62,6 +65,8 @@ class PexelsProvider(VisualProvider):
             return []
         seconds = scene.segment_end - scene.segment_start
         wanted = max(1, min(int(pcfg.max_shots), int(seconds // 5.0) or 1))
+        if ctx.budget:
+            wanted = min(wanted, ctx.budget)
         cache = ctx.cache_dir / "pexels"
         shots: list[Shot] = []
         for query in scene.visual.queries:

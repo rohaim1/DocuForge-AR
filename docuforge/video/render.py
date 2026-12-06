@@ -43,7 +43,7 @@ from .timeline import VideoTimeline
 
 log = logging.getLogger(__name__)
 
-RENDER_VERSION = 2
+RENDER_VERSION = 3
 COLOR_TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
 # Recent FFmpeg (7.1+) encoders take colour metadata from the frames, not only from the options
 # above: raw RGB input has no primaries/transfer, so they would be written as "unknown".

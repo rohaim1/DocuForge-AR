@@ -85,14 +85,16 @@ jobs:
           cache-dependency-path: requirements.txt
       - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - run: python -m pip install -r requirements.txt
-      - name: Demo visuals (procedural stand-ins for your own photos/footage)
-        run: python examples/make_demo_visuals.py
-      - name: Render the demo documentary (audio + video)
+      - name: Render the demo documentary (audio + video, AI images from each scene's visual_prompt)
+        # All optional: without them the free anonymous Pollinations tier is used, and the
+        # engine falls back to procedural backgrounds if the image service is unreachable.
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
         run: >-
           python -m docuforge build examples/demo_script.json --project demo
-          --visuals examples/visuals ${{ inputs.vertical && '--vertical' || '' }}
+          ${{ inputs.vertical && '--vertical' || '' }}
       - name: Verify the final video against the master audio
         run: python -m docuforge video check projects/demo/output/final_video.mp4
       - uses: actions/upload-artifact@v4

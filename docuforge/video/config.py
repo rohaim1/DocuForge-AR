@@ -57,12 +57,12 @@ class CaptionConfig:
     enabled: bool = True
     mode: str = "phrase"          # phrase (lines synced to words) | word (one word at a time) | off
     highlight: bool = True        # colour the word being spoken
-    font: str = "Noto Sans Arabic"
+    font: str = "Cairo"           # bundled in assets/fonts (OFL)
     bold: bool = True
-    size: float = 0.050           # font size as a fraction of the canvas height (landscape)
-    vertical_size: float = 0.036
-    line_chars: int = 42          # soft limit per line (landscape)
-    vertical_line_chars: int = 22
+    size: float = 0.065           # font size as a fraction of the canvas height (landscape; 70 px at 1080p)
+    vertical_size: float = 0.047  # 90 px on a 1080x1920 Shorts frame
+    line_chars: int = 38          # soft limit per line (landscape)
+    vertical_line_chars: int = 19
     max_lines: int = 2
     max_duration: float = 6.0     # a caption is split before it stays on screen longer than this
     min_duration: float = 0.8
@@ -71,7 +71,9 @@ class CaptionConfig:
     color: str = "#FFFFFF"
     highlight_color: str = "#C9E94D"
     outline_color: str = "#062C29"
-    outline: float = 3.0          # px at 1080p
+    outline: float = 4.0          # px at 1080p
+    shadow: float = 3.0           # drop-shadow distance, px at 1080p
+    shadow_alpha: float = 0.65    # shadow opacity (0..1)
     box: bool = False             # opaque box behind the text instead of an outline
     scrim: float = 0.45           # soft dark gradient under captions on photos/footage (0 = off)
     export_srt: bool = True       # also write captions.srt / captions.ass next to the video
@@ -80,7 +82,7 @@ class CaptionConfig:
 @dataclass
 class CardConfig:
     enabled: bool = True
-    font: str = "Noto Kufi Arabic"
+    font: str = "Alexandria"      # bundled in assets/fonts (OFL)
     opening_title: bool = True    # show the script title over the opening
     duration: float = 4.5
 
@@ -127,9 +129,38 @@ class PexelsConfig:
 
 
 @dataclass
+class AIConfig:
+    enabled: bool = True
+    backend: str = "auto"         # auto (huggingface if HF_TOKEN, else pollinations) | pollinations | huggingface
+    style: str = ("cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric "
+                  "haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, "
+                  "no text, no letters")
+    negative_prompt: str = "text, letters, caption, watermark, signature, blurry, deformed, cartoon"
+    width: int = 1920
+    height: int = 1080
+    pollinations_model: str = "flux"
+    hf_model: str = "black-forest-labs/FLUX.1-schnell"
+    variants: bool = True         # long scenes with one prompt get a second framing (detail / wide)
+    variant_min_seconds: float = 8.0
+    timeout: float = 180.0
+    retries: int = 3
+    min_interval: float = 1.0     # seconds between requests
+    anonymous_interval: float = 15.0  # Pollinations without a key allows about one image per 15 s
+    rate_limit_wait: float = 20.0     # base back-off after HTTP 402/429 (grows per attempt)
+    max_failures: int = 3         # consecutive failures before AI images are switched off for the run
+    # Small on-screen note while an AI image is shown (with the service's name appended, e.g.
+    # "pollinations.ai"): viewers know it is an illustration, not a historical photograph, and
+    # the service stays credited even where the frame crops its logo. "" hides it.
+    label: str = "صورة مولّدة بالذكاء الاصطناعي"
+
+
+@dataclass
 class ProviderConfig:
-    order: list = field(default_factory=lambda: ["local", "pexels", "procedural"])
+    order: list = field(default_factory=lambda: ["local", "ai", "pexels", "procedural"])
     visuals_dirs: list = field(default_factory=list)   # extra folders searched for <scene_id>.*
+    max_shots: int = 3            # AI images + B-roll clips per scene
+    shot_seconds: float = 4.5     # about one shot per this many seconds of scene
+    ai: AIConfig = field(default_factory=AIConfig)
     pexels: PexelsConfig = field(default_factory=PexelsConfig)
 
 
@@ -232,6 +263,8 @@ def validate(cfg: VideoConfig) -> None:
         raise ValueError(f"captions.mode must be one of {CAPTION_MODES}")
     if c.max_lines < 1 or c.line_chars < 8 or c.vertical_line_chars < 6:
         raise ValueError("captions: max_lines >= 1, line_chars >= 8, vertical_line_chars >= 6")
+    if not (0.0 <= float(c.shadow) <= 20 and 0.0 <= float(c.shadow_alpha) <= 1.0 and 0.0 <= float(c.outline) <= 20):
+        raise ValueError("captions: outline/shadow must be 0..20 px and shadow_alpha 0..1")
     if not 0.0 <= float(c.scrim) <= 0.9:
         raise ValueError("captions.scrim must be between 0 and 0.9")
     if not 0.0 <= cfg.grade.vignette <= 1.0 or not 0 <= int(cfg.grade.grain) <= 30:
@@ -240,7 +273,15 @@ def validate(cfg: VideoConfig) -> None:
         raise ValueError("crf must be between 0 and 51")
     if cfg.providers.pexels.media not in ("auto", "video", "photo"):
         raise ValueError("providers.pexels.media must be auto, video or photo")
-    unknown = [p for p in cfg.providers.order if p not in ("local", "pexels", "procedural")]
+    if cfg.providers.ai.backend not in ("auto", "pollinations", "huggingface"):
+        raise ValueError("providers.ai.backend must be auto, pollinations or huggingface")
+    if int(cfg.providers.max_shots) < 1 or float(cfg.providers.shot_seconds) <= 0:
+        raise ValueError("providers.max_shots must be >= 1 and providers.shot_seconds > 0")
+    if not isinstance(cfg.providers.ai.label, str):
+        raise ValueError("providers.ai.label must be a string (\"\" hides it)")
+    if not 64 <= int(cfg.providers.ai.width) <= 4096 or not 64 <= int(cfg.providers.ai.height) <= 4096:
+        raise ValueError("providers.ai.width/height must be between 64 and 4096")
+    unknown = [p for p in cfg.providers.order if p not in ("local", "ai", "pexels", "procedural")]
     if unknown:
         log.debug("custom visual providers in order: %s", unknown)
     if "procedural" not in cfg.providers.order:

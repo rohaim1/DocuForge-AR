@@ -43,13 +43,19 @@ class WhisperConfig:
 @dataclass
 class DuckingConfig:
     """Music level is expressed in LU relative to the narration loudness."""
-    music_db: float = -11.0    # music level when nobody is speaking
-    ducked_db: float = -23.0   # music level under narration
+    music_db: float = -7.0     # music level when nobody is speaking
+    ducked_db: float = -17.0   # music level under narration (clearly audible, 17 LU under the voice)
     attack: float = 0.45       # seconds the duck starts *before* speech (look-ahead)
     release: float = 1.1       # seconds to swell back after speech ends
     min_gap: float = 1.6       # shorter silences keep the music ducked (no pumping)
     fade_in: float = 1.5
     fade_out: float = 2.5
+    # Sound effects: full level in the pauses (where transitions and impacts land), lowered
+    # under narration so a whoosh or riser never masks a word. 0 disables. Effects marked
+    # ``duck: false`` (low beds such as "tension") are not touched.
+    sfx_ducked_db: float = -8.0
+    sfx_attack: float = 0.15   # look-ahead before speech
+    sfx_release: float = 0.15  # back to full level after speech (an impact right after a line keeps its punch)
 
 
 @dataclass
@@ -163,6 +169,10 @@ def _validate(cfg: AudioConfig) -> None:
     if cfg.ducking.min_gap < cfg.ducking.attack + cfg.ducking.release:
         log.debug("ducking.min_gap raised to attack+release to avoid overlapping ramps")
         cfg.ducking.min_gap = cfg.ducking.attack + cfg.ducking.release
+    if not -40.0 <= cfg.ducking.sfx_ducked_db <= 0.0:
+        raise ValueError("ducking.sfx_ducked_db must be between -40 and 0 dB (0 disables)")
+    if cfg.ducking.sfx_attack < 0 or cfg.ducking.sfx_release < 0:
+        raise ValueError("ducking.sfx_attack and ducking.sfx_release must be >= 0")
     if cfg.tts_workers < 1:
         cfg.tts_workers = 1
     if cfg.frame_align_fps and not 1.0 <= float(cfg.frame_align_fps) <= 240.0:

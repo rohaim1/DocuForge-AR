@@ -1,15 +1,15 @@
 {
   "status": "ok",
   "docuforge_version": "0.2.0",
-  "finished_at": "2026-12-06T03:30:35+00:00",
-  "elapsed_seconds": 8.05,
+  "finished_at": "2026-12-06T04:26:11+00:00",
+  "elapsed_seconds": 6.2,
   "stage_seconds": {
-    "tts": 0.28,
-    "assemble": 0.0,
+    "tts": 0.0,
+    "assemble": 0.01,
     "alignment": 0.0,
-    "plan": 2.85,
-    "mix_master": 2.06,
-    "qa": 1.76
+    "plan": 2.6,
+    "mix_master": 2.07,
+    "qa": 1.36
   },
   "ffmpeg": {
     "path": "/usr/bin/ffmpeg",
@@ -23,7 +23,7 @@
     "planned_duration": 43.1,
     "mix": "full",
     "limiter": "oversampled",
-    "gain_db": 1.48,
+    "gain_db": 1.85,
     "probe": {
       "path": "projects/demo/output/master_audio.wav",
       "duration": 43.1,
@@ -35,10 +35,10 @@
     },
     "loudness": {
       "integrated_lufs": -16.0,
-      "true_peak_dbtp": -3.34,
-      "lra": 11.3,
-      "sample_peak_db": -3.4,
-      "mean_volume_db": -19.6
+      "true_peak_dbtp": -3.17,
+      "lra": 8.0,
+      "sample_peak_db": -3.2,
+      "mean_volume_db": -18.9
     }
   },
   "loudness": {
@@ -50,11 +50,11 @@
       "mean_volume_db": -21.2
     },
     "premix": {
-      "integrated_lufs": -17.48,
-      "true_peak_dbtp": -4.82,
-      "lra": 11.3,
-      "sample_peak_db": -4.8,
-      "mean_volume_db": -21.1
+      "integrated_lufs": -17.85,
+      "true_peak_dbtp": -5.02,
+      "lra": 8.0,
+      "sample_peak_db": -5.0,
+      "mean_volume_db": -20.8
     }
   },
   "scenes": {
@@ -79,41 +79,99 @@
     "name": "doc_drone",
     "file": "/home/user/DocuForge-AR/assets/generated/music/doc_drone.wav",
     "source": "placeholder",
-    "file_lufs": -21.7,
-    "gain_db": 1.33,
-    "level_db": -11.0,
-    "ducked_db": -23.0,
+    "file_lufs": -15.75,
+    "gain_db": -4.62,
+    "level_db": -7.0,
+    "ducked_db": -17.0,
     "envelope_points": 10,
     "looped": false
   },
   "sfx": [
     {
+      "name": "tension",
+      "scene_id": "s01",
+      "start": 0.0,
+      "file_offset": 0.0,
+      "duration": 10.0,
+      "gain_db": -15.37,
+      "duck": false,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/tension.wav"
+    },
+    {
       "name": "whoosh",
       "scene_id": "s01",
-      "start": 0.55,
+      "start": 0.3,
       "file_offset": 0.0,
-      "duration": 1.4,
-      "gain_db": -16.37,
+      "duration": 1.9,
+      "gain_db": -7.37,
+      "duck": true,
       "source": "placeholder",
       "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+    },
+    {
+      "name": "whoosh",
+      "scene_id": "s02",
+      "start": 10.83,
+      "file_offset": 0.0,
+      "duration": 1.9,
+      "gain_db": -7.37,
+      "duck": true,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+    },
+    {
+      "name": "whoosh",
+      "scene_id": "s03",
+      "start": 19.91,
+      "file_offset": 0.0,
+      "duration": 1.9,
+      "gain_db": -7.37,
+      "duck": true,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
+    },
+    {
+      "name": "riser",
+      "scene_id": "s03",
+      "start": 25.76,
+      "file_offset": 0.0,
+      "duration": 3.0,
+      "gain_db": -9.37,
+      "duck": true,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/riser.wav"
     },
     {
       "name": "impact",
       "scene_id": "s03",
       "start": 28.76,
       "file_offset": 0.0,
-      "duration": 2.64,
-      "gain_db": -10.37,
+      "duration": 5.0,
+      "gain_db": -4.37,
+      "duck": true,
       "source": "placeholder",
       "file": "/home/user/DocuForge-AR/assets/generated/sfx/impact.wav"
+    },
+    {
+      "name": "whoosh",
+      "scene_id": "s04",
+      "start": 29.41,
+      "file_offset": 0.0,
+      "duration": 1.9,
+      "gain_db": -7.37,
+      "duck": true,
+      "source": "placeholder",
+      "file": "/home/user/DocuForge-AR/assets/generated/sfx/whoosh.wav"
     },
     {
       "name": "shimmer",
       "scene_id": "s04",
       "start": 30.31,
       "file_offset": 0.0,
-      "duration": 2.71,
-      "gain_db": -20.37,
+      "duration": 3.2,
+      "gain_db": -11.37,
+      "duck": true,
       "source": "placeholder",
       "file": "/home/user/DocuForge-AR/assets/generated/sfx/shimmer.wav"
     }
@@ -140,19 +198,19 @@
     {
       "name": "not_silent",
       "ok": true,
-      "detail": "mean volume -19.6 dB",
+      "detail": "mean volume -18.9 dB",
       "fatal": true
     },
     {
       "name": "no_clipping",
       "ok": true,
-      "detail": "sample peak -3.40 dBFS (ceiling -1.0)",
+      "detail": "sample peak -3.20 dBFS (ceiling -1.0)",
       "fatal": true
     },
     {
       "name": "ceiling",
       "ok": true,
-      "detail": "sample peak -3.40 dBFS, true peak -3.34 dBTP",
+      "detail": "sample peak -3.20 dBFS, true peak -3.17 dBTP",
       "fatal": false
     },
     {
@@ -207,13 +265,16 @@
       "download_root": null
     },
     "ducking": {
-      "music_db": -11.0,
-      "ducked_db": -23.0,
+      "music_db": -7.0,
+      "ducked_db": -17.0,
       "attack": 0.45,
       "release": 1.1,
       "min_gap": 1.6,
       "fade_in": 1.5,
-      "fade_out": 2.5
+      "fade_out": 2.5,
+      "sfx_ducked_db": -8.0,
+      "sfx_attack": 0.15,
+      "sfx_release": 0.15
     },
     "master": {
       "sample_rate": 48000,

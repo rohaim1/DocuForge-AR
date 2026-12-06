@@ -56,14 +56,15 @@ class VisualHints:
     focus: tuple[float, float] = (0.5, 0.5)
     cards: list[CardSpec] = field(default_factory=list)
     transition: str | None = None   # transition INTO this scene
-    provider: str | None = None     # force one provider (local | pexels | procedural)
+    provider: str | None = None     # force one provider (local | ai | pexels | procedural)
     start: float = 0.0              # seconds skipped at the start of video files
+    prompts: list[str] = field(default_factory=list)   # English AI image prompts (visual_prompt)
 
     def to_dict(self) -> dict:
         return {
             "files": self.files, "queries": self.queries, "style": self.style, "motion": self.motion,
             "focus": list(self.focus), "transition": self.transition, "provider": self.provider,
-            "start": self.start, "cards": [c.__dict__ for c in self.cards],
+            "start": self.start, "cards": [c.__dict__ for c in self.cards], "prompts": self.prompts,
         }
 
 
@@ -129,8 +130,8 @@ def parse_visual(raw: Any, where: str) -> tuple[VisualHints, list[str]]:
         return hints, problems
     if not isinstance(raw, dict):
         return hints, [f"{where}: visual must be an object (ignored)"]
-    known = {"file", "files", "query", "queries", "style", "motion", "focus", "card", "cards",
-             "transition", "provider", "start"}
+    known = {"file", "files", "query", "queries", "prompt", "prompts", "style", "motion", "focus", "card",
+             "cards", "transition", "provider", "start"}
     for key in sorted(set(raw) - known):
         problems.append(f"{where}: unknown visual field '{key}' (ignored)")
 
@@ -151,6 +152,11 @@ def parse_visual(raw: Any, where: str) -> tuple[VisualHints, list[str]]:
             hints.queries = [q.strip() for q in queries if q.strip()]
         else:
             problems.append(f"{where}: visual.query must be text")
+
+    prompts, err = _prompt_list(raw.get("prompts", raw.get("prompt")), f"{where}: visual.prompt")
+    hints.prompts = prompts
+    if err:
+        problems.append(err)
 
     style = str(raw.get("style", "auto")).strip().lower()
     if style not in PROCEDURAL_STYLES:
@@ -199,6 +205,16 @@ def parse_visual(raw: Any, where: str) -> tuple[VisualHints, list[str]]:
             if spec:
                 hints.cards.append(spec)
     return hints, problems
+
+
+def _prompt_list(value: Any, where: str) -> tuple[list[str], str | None]:
+    if value is None:
+        return [], None
+    if isinstance(value, str):
+        value = [value]
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return [" ".join(v.split()) for v in value if v.strip()], None
+    return [], f"{where} must be text or a list of texts"
 
 
 def _parse_card(card: Any, where: str) -> tuple[CardSpec | None, str | None]:
@@ -291,7 +307,9 @@ def load_timeline(project_dir: Path, fps: float, script_path: Path | None = None
         sid = str(s["id"])
         raw = raw_by_id.get(sid, {})
         hints, problems = parse_visual(raw.get("visual"), f"scene {sid}")
-        warnings.extend(problems)
+        scene_prompts, err = _prompt_list(raw.get("visual_prompt"), f"scene {sid}: visual_prompt")
+        hints.prompts = scene_prompts + [p for p in hints.prompts if p not in scene_prompts]
+        warnings.extend(problems + ([err] if err else []))
         words = [Word(str(w["word"]), float(w["start"]), float(w["end"])) for w in s.get("words") or []]
         scenes.append(VScene(
             id=sid, index=i, text=str(s.get("text", "")), mood=str(s.get("mood", "neutral")),

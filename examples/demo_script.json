@@ -9,10 +9,14 @@
       "mood": "mysterious",
       "pause_after": 1.2,
       "sfx": [
+        "tension",
         "whoosh"
       ],
+      "visual_prompt": [
+        "The ancient city of Alexandria at dawn seen from the Mediterranean Sea, Ptolemaic Egypt in the 3rd century BC, the Pharos lighthouse and white Hellenistic temples along the shore, golden mist over calm water, ancient sailing ships",
+        "Grand interior of the ancient Library of Alexandria, towering wooden shelves holding thousands of papyrus scrolls under one vast roof, Greek marble columns, shafts of warm sunlight through high windows, scholars in robes as small silhouettes"
+      ],
       "visual": {
-        "style": "contour",
         "query": "mediterranean sea coast dusk",
         "card": {
           "type": "date",
@@ -27,14 +31,15 @@
       "text": "هنا في الإسكندرية، يُروى أن السفن كانت تُفتَّش بحثًا عن الكتب، فتُنسخ مخطوطاتها وتُحفظ في مكتبةٍ صارت قبلة العلماء.",
       "mood": "informative",
       "pause_after": 0.8,
-      "sfx": [],
+      "sfx": [
+        "whoosh"
+      ],
+      "visual_prompt": [
+        "Ancient Greek merchant ships moored in the harbour of Alexandria, Ptolemaic officials searching the cargo and carrying papyrus scrolls ashore, busy stone quay, warm afternoon light",
+        "Hellenistic scribes copying papyrus manuscripts by oil lamp at long wooden tables in the Library of Alexandria, piles of scrolls, reed pens and ink pots, warm candlelight, scholars reading"
+      ],
       "visual": {
         "query": "ancient scrolls manuscripts",
-        "motion": "pan_left",
-        "focus": [
-          0.5,
-          0.42
-        ],
         "card": {
           "type": "location",
           "text": "ميناء الإسكندرية",
@@ -48,11 +53,21 @@
       "mood": "dramatic",
       "pause_after": 2.0,
       "sfx": [
+        "whoosh",
+        {
+          "name": "riser",
+          "at": "end",
+          "offset": -2.85
+        },
         {
           "name": "impact",
           "at": "end",
           "offset": 0.15
         }
+      ],
+      "visual_prompt": [
+        "Roman warships burning in the harbour of Alexandria at night in 48 BC, towering flames and thick smoke reflected on dark water, embers drifting into the sky",
+        "Hall of an ancient library consumed by fire, burning papyrus scrolls and collapsing wooden shelves, flying embers and smoke, dramatic orange firelight in darkness"
       ],
       "visual": {
         "query": "fire embers dark",
@@ -70,10 +85,14 @@
       "mood": "hopeful",
       "pause_after": 1.0,
       "sfx": [
+        "whoosh",
         "shimmer"
       ],
+      "visual_prompt": [
+        "The modern Bibliotheca Alexandrina on the Mediterranean seafront of Alexandria, a huge tilted disc-shaped building with a granite wall carved with ancient symbols, reflecting pool, golden hour",
+        "Vast modern reading room of the Bibliotheca Alexandrina, terraced reading levels under a slanted roof of glass panels, soft natural daylight, students reading at long desks"
+      ],
       "visual": {
-        "style": "grid",
         "query": "modern library architecture",
         "card": {
           "type": "date",

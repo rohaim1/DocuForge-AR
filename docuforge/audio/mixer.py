@@ -1,8 +1,12 @@
 """Mixing and mastering with FFmpeg.
 
 Stage 1 (premix, 32-bit float so nothing clips yet):
-    narration + ducked, faded music bed + time-placed SFX  ->  ``premix.wav``
-    (the SFX that may be lowered under narration share one bus with their own gain envelope)
+    narration + ducked music + ambience bus + time-placed SFX  ->  ``premix.wav``
+    * music: one looped bed, or the music supervisor's cues (mystery / emotional / epic) cross-faded
+      on one bus with the ducking envelope,
+    * ambience bus: location loops and tension / emotion beds, gently lowered under narration,
+    * the SFX that may be lowered under narration share one bus with their own gain envelope.
+    A file used by several one-shot effects is read once and split (short command lines on Windows).
 Stage 2 (master):
     static gain to the loudness target (EBU R128 measurement)
     -> oversampled brick-wall limiter (``alimiter``) at the ceiling  ->  ``master_audio.wav``
@@ -37,12 +41,41 @@ class SfxEvent:
     scene_id: str
     origin: str = "placeholder"
     duck: bool = True            # lowered under narration (with MixPlan.sfx_envelope)
+    category: str = "script"     # script (a cue written in the script) or the sound designer's category
+    reason: str = ""
 
     def to_dict(self) -> dict:
         return {
             "name": self.name, "scene_id": self.scene_id, "start": round(max(0.0, self.time), 3),
+            "end": round(self.time + self.duration, 3),
             "file_offset": round(max(0.0, -self.time), 3), "duration": round(self.duration, 3),
             "gain_db": round(self.gain_db, 2), "duck": self.duck, "source": self.origin, "file": str(self.path),
+            "category": self.category, "reason": self.reason,
+        }
+
+
+@dataclass
+class LoopCue:
+    """A looped file between two programme times, with its own fades (music cue, ambience, bed)."""
+    name: str
+    path: Path
+    start: float
+    end: float
+    gain_db: float
+    fade_in: float = 0.0
+    fade_out: float = 0.0
+    offset: float = 0.0          # seconds into the (looped) file at ``start``
+    scene_id: str = ""
+    origin: str = "user"
+    category: str = "ambience"   # music | ambience | bed
+    reason: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "name": self.name, "scene_id": self.scene_id, "start": round(self.start, 3), "end": round(self.end, 3),
+            "gain_db": round(self.gain_db, 2), "fade_in": round(self.fade_in, 3), "fade_out": round(self.fade_out, 3),
+            "offset": round(self.offset, 3), "source": self.origin, "file": str(self.path),
+            "category": self.category, "reason": self.reason,
         }
 
 
@@ -55,6 +88,9 @@ class MixPlan:
     envelope: list[tuple[float, float]] = field(default_factory=list)
     sfx: list[SfxEvent] = field(default_factory=list)
     sfx_envelope: list[tuple[float, float]] = field(default_factory=list)   # empty: SFX not ducked
+    music_cues: list[LoopCue] = field(default_factory=list)    # replaces music_path when present
+    ambience: list[LoopCue] = field(default_factory=list)      # ambience loops + beds
+    ambience_envelope: list[tuple[float, float]] = field(default_factory=list)
 
 
 def _layout(channels: int) -> str:
@@ -74,7 +110,12 @@ def build_premix_graph(plan: MixPlan, cfg: AudioConfig) -> tuple[list[str], str]
     chains.append(f"[0:a]aresample={sr}{upmix},{fmt}[voice]")
 
     idx = 1
-    if plan.music_path is not None:
+    if plan.music_cues:
+        inputs, idx, cue_labels = _loop_inputs(plan.music_cues, "mc", inputs, idx, chains, fmt, sr, total)
+        if cue_labels:
+            chains.append(_bus(cue_labels, plan.envelope) + "[music]")
+            labels.append("[music]")
+    elif plan.music_path is not None:
         inputs += ["-stream_loop", "-1", "-i", str(plan.music_path)]
         d = cfg.ducking
         fade_in = min(d.fade_in, total / 2)
@@ -90,13 +131,33 @@ def build_premix_graph(plan: MixPlan, cfg: AudioConfig) -> tuple[list[str], str]
         labels.append("[music]")
         idx += 1
 
+    if plan.ambience:
+        inputs, idx, amb_labels = _loop_inputs(plan.ambience, "amb", inputs, idx, chains, fmt, sr, total)
+        if amb_labels:
+            chains.append(_bus(amb_labels, plan.ambience_envelope) + "[amb]")
+            labels.append("[amb]")
+
+    sources: dict[str, list[int]] = {}
     for n, event in enumerate(plan.sfx):
-        inputs += ["-i", str(event.path)]
+        sources.setdefault(str(event.path), []).append(n)
+    source_of: dict[int, str] = {}
+    for path, users in sources.items():
+        inputs += ["-i", path]
+        if len(users) == 1:
+            source_of[users[0]] = f"[{idx}:a]{fmt}"
+        else:
+            splits = "".join(f"[src{idx}_{k}]" for k in range(len(users)))
+            chains.append(f"[{idx}:a]{fmt},asplit={len(users)}{splits}")
+            for k, n in enumerate(users):
+                source_of[n] = f"[src{idx}_{k}]anull"
+        idx += 1
+
+    for n, event in enumerate(plan.sfx):
         head = max(0.0, -event.time)            # cue starts before 0: drop the head, keep its sync
         start = max(0.0, event.time)
         remaining = total - start
         length = max(0.0, event.duration - head)
-        parts = [f"[{idx}:a]{fmt}"]
+        parts = [source_of[n]]
         if head > 0:
             parts.append(f"atrim=start={head:.6f},asetpts=N/SR/TB")
         if length > remaining:                  # would run past the end: trim with a short fade
@@ -105,7 +166,6 @@ def build_premix_graph(plan: MixPlan, cfg: AudioConfig) -> tuple[list[str], str]
         parts.append(f"volume={event.gain_db:.3f}dB")
         parts.append(f"adelay=delays={round(start * sr)}S:all=1")
         chains.append(",".join(parts) + f"[sfx{n}]")
-        idx += 1
 
     ducked = [f"[sfx{n}]" for n, e in enumerate(plan.sfx) if e.duck and plan.sfx_envelope]
     labels += [f"[sfx{n}]" for n, e in enumerate(plan.sfx) if not (e.duck and plan.sfx_envelope)]
@@ -125,6 +185,40 @@ def build_premix_graph(plan: MixPlan, cfg: AudioConfig) -> tuple[list[str], str]
             f"{''.join(labels)}amix=inputs={len(labels)}:duration=first:dropout_transition=0:normalize=0[mix]"
         )
     return inputs, ";\n".join(chains)
+
+
+def _loop_inputs(cues, tag, inputs, idx, chains, fmt, sr, total):
+    """One looped input per cue: trimmed from its offset, faded (equal power), placed in time."""
+    labels = []
+    for k, cue in enumerate(cues):
+        start, end = max(0.0, cue.start), min(total, cue.end)
+        length = end - start
+        if length < 0.05:
+            continue
+        fade_in = min(max(0.0, cue.fade_in), length / 2)
+        fade_out = min(max(0.0, cue.fade_out), length - fade_in)
+        inputs += ["-stream_loop", "-1", "-i", str(cue.path)]
+        parts = [f"[{idx}:a]{fmt}", f"atrim=start={max(0.0, cue.offset):.6f}:duration={length:.6f}", "asetpts=N/SR/TB"]
+        if fade_in > 0.001:
+            parts.append(f"afade=t=in:st=0:d={fade_in:.4f}:curve=qsin")
+        if fade_out > 0.001:
+            parts.append(f"afade=t=out:st={length - fade_out:.6f}:d={fade_out:.4f}:curve=qsin")
+        parts.append(f"volume={cue.gain_db:.3f}dB")
+        if start > 0:
+            parts.append(f"adelay=delays={round(start * sr)}S:all=1")
+        chains.append(",".join(parts) + f"[{tag}{k}]")
+        labels.append(f"[{tag}{k}]")
+        idx += 1
+    return inputs, idx, labels
+
+
+def _bus(labels: list[str], envelope: list[tuple[float, float]]) -> str:
+    text = (f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0:normalize=0"
+            if len(labels) > 1 else f"{labels[0]}anull")
+    if envelope:
+        text += (f",asetnsamples=n={ENVELOPE_BLOCK}:p=0,"
+                 f"volume=volume='pow(10,({envelope_expression(envelope)})/20)':eval=frame")
+    return text
 
 
 def render_premix(plan: MixPlan, cfg: AudioConfig, out_path: Path, work_dir: Path) -> Path:

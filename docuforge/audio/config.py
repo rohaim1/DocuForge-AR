@@ -44,7 +44,7 @@ class WhisperConfig:
 class DuckingConfig:
     """Music level is expressed in LU relative to the narration loudness."""
     music_db: float = -7.0     # music level when nobody is speaking
-    ducked_db: float = -17.0   # music level under narration (clearly audible, 17 LU under the voice)
+    ducked_db: float = -19.5   # music level under narration (felt, never competing with the voice)
     attack: float = 0.45       # seconds the duck starts *before* speech (look-ahead)
     release: float = 1.1       # seconds to swell back after speech ends
     min_gap: float = 1.6       # shorter silences keep the music ducked (no pumping)
@@ -56,6 +56,26 @@ class DuckingConfig:
     sfx_ducked_db: float = -8.0
     sfx_attack: float = 0.15   # look-ahead before speech
     sfx_release: float = 0.15  # back to full level after speech (an impact right after a line keeps its punch)
+
+
+@dataclass
+class SoundDesignConfig:
+    """Scene-aware cinematic sound design (docuforge/audio/sound_design.py). Levels are in LU
+    relative to the narration, like the music."""
+    enabled: bool = True
+    ambience: bool = True              # continuous location bed, cross-faded between scenes
+    ambience_db: float = -25.0         # ambience level in pauses
+    ambience_ducked_db: float = -31.0  # ambience level under narration
+    transitions: bool = True           # whoosh / riser / reverse impact / sweep / falling at chosen cuts
+    transition_density: float = 0.7   # at most this share of cuts gets a transition effect
+    impacts: bool = True               # sub drops and booms at reveals, climaxes and openings
+    beds: bool = True                  # tension (drone, pulse, metallic) and emotional (pad, piano) layers
+    micro: bool = True                 # small details from the scene (footsteps, water, door, fire...)
+    music_supervisor: bool = True      # mystery / emotional / epic music cues by scene (default music only)
+    music_crossfade: float = 3.5
+    ambience_crossfade: float = 2.5
+    swell_db: float = 3.5              # music swell in the pause before a reveal or climax
+    voice_fx: bool = True              # narration polish: 70 Hz high-pass, gentle 2.5:1 compression, presence
 
 
 @dataclass
@@ -76,6 +96,7 @@ class AudioConfig:
     whisper: WhisperConfig = field(default_factory=WhisperConfig)
     ducking: DuckingConfig = field(default_factory=DuckingConfig)
     master: MasterConfig = field(default_factory=MasterConfig)
+    sound_design: SoundDesignConfig = field(default_factory=SoundDesignConfig)
     # Ready-made narration file (wav/mp3/m4a/...) used instead of TTS; scenes are found in it with
     # Whisper. Same as voice.provider "external" + --voiceover FILE on the command line.
     voiceover: str | None = None
@@ -183,6 +204,13 @@ def _validate(cfg: AudioConfig) -> None:
                          '(or "voiceover": "path/to/narration.wav" in the audio config)')
     if cfg.voiceover:
         cfg.voice.provider = "external"
+    sd = cfg.sound_design
+    if not 0.0 <= float(sd.transition_density) <= 1.0:
+        raise ValueError("sound_design.transition_density must be between 0 and 1")
+    if not -60.0 <= sd.ambience_db <= 0.0 or not -60.0 <= sd.ambience_ducked_db <= 0.0:
+        raise ValueError("sound_design.ambience_db / ambience_ducked_db must be between -60 and 0 LU")
+    if not -40.0 <= cfg.ducking.ducked_db <= 0.0:
+        raise ValueError("ducking.ducked_db must be between -40 and 0 LU")
     if cfg.tts_workers < 1:
         cfg.tts_workers = 1
     if cfg.frame_align_fps and not 1.0 <= float(cfg.frame_align_fps) <= 240.0:

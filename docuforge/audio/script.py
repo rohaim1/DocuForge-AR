@@ -17,6 +17,19 @@ Accepted input is either a list of scenes or an object::
 of seconds relative to the scene's speech start. ``duck`` (true/false) overrides whether the
 effect is lowered under narration. ``visual_prompt`` (a string or a list of strings, English)
 describes the picture to generate for the scene.
+
+``sound`` (optional) steers the automatic sound design (docuforge/audio/sound_design.py)::
+
+    "sound": {"profile": "space", "beat": "reveal", "ambience": "amb_wind", "music": "epic",
+              "transition": "riser", "micro": "footsteps", "beds": ["pulse"], "intensity": 0.8,
+              "auto": true}
+
+Every key is optional: ``profile`` (space, ocean, explosion, historical, science, danger, forest,
+desert, industrial, water, cave, neutral), ``beat`` (opening, build, suspense, reveal, fast, pause,
+climax, ending), ``ambience`` (an ambience name or "none"), ``music`` (mystery, emotional, epic or
+"none"), ``transition`` into this scene (a sound name or "none"), ``micro`` (a sound name or
+"none"), ``beds`` (list of bed names, [] for none), ``intensity`` (0-1) and ``auto`` (false turns the
+automatic layers off for the scene).
 """
 
 from __future__ import annotations
@@ -32,6 +45,8 @@ _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _SFX_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 SFX_ANCHORS = ("start", "end", "pause_mid")
 REQUIRED_FIELDS = ("id", "text", "mood", "pause_after", "sfx")
+SOUND_KEYS = {"profile": str, "beat": str, "ambience": str, "music": str, "transition": str, "micro": str,
+              "beds": list, "intensity": (int, float), "auto": bool}
 
 
 class ScriptError(ValueError):
@@ -65,6 +80,8 @@ class Scene:
     visual: dict | None = field(default=None, compare=False, hash=False)
     # English description of the scene's picture for AI image generation (string or list).
     visual_prompt: str | list | None = field(default=None, compare=False, hash=False)
+    # Optional hints for the automatic sound design (see the module docstring).
+    sound: dict | None = field(default=None, compare=False, hash=False)
 
     def to_dict(self) -> dict:
         out = {
@@ -75,6 +92,8 @@ class Scene:
             out["visual_prompt"] = self.visual_prompt
         if self.visual:
             out["visual"] = self.visual
+        if self.sound:
+            out["sound"] = self.sound
         return out
 
 
@@ -168,7 +187,15 @@ def parse_script(data: Any, max_pause: float = 30.0) -> Script:
             errors.append(f"{where}: visual_prompt must be a non-empty string or a list of strings")
             prompt = None
 
-        scenes.append(Scene(scene_id, text, mood.strip().lower(), float(pause), sfx, visual or None, prompt or None))
+        sound = raw.get("sound")
+        if sound is not None:
+            problem = _check_sound(sound)
+            if problem:
+                errors.append(f"{where}: sound {problem}")
+                sound = None
+
+        scenes.append(Scene(scene_id, text, mood.strip().lower(), float(pause), sfx, visual or None, prompt or None,
+                            sound or None))
 
     if errors:
         raise ScriptError("Invalid script:\n  - " + "\n  - ".join(errors))
@@ -178,6 +205,24 @@ def parse_script(data: Any, max_pause: float = 30.0) -> Script:
         raise ScriptError("'audio' must be an object of config overrides")
     meta = {k: v for k, v in data.items() if k not in ("scenes", "audio", "title")}
     return Script(scenes=scenes, title=str(data.get("title") or ""), audio_overrides=audio, meta=meta)
+
+
+def _check_sound(value: Any) -> str | None:
+    if not isinstance(value, dict):
+        return "must be an object"
+    for key, item in value.items():
+        if key not in SOUND_KEYS:
+            return f"has unknown key '{key}' (known: {', '.join(SOUND_KEYS)})"
+        kind = SOUND_KEYS[key]
+        if isinstance(item, bool) and kind is not bool or not isinstance(item, kind):
+            return f"'{key}' has the wrong type"
+        if key == "intensity" and not 0.0 <= float(item) <= 1.0:
+            return "'intensity' must be between 0 and 1"
+        if key == "beds" and not all(isinstance(x, str) and _SFX_NAME_RE.match(x) for x in item):
+            return "'beds' must be a list of sound names"
+        if isinstance(item, str) and not _SFX_NAME_RE.match(item):
+            return f"'{key}' must be a name (letters, digits, _ . -)"
+    return None
 
 
 def _parse_sfx(value: Any) -> tuple[SfxCue, ...]:

@@ -64,11 +64,14 @@ class SfxDefaults:
     offset: float = 0.0
     gain_db: float = -8.0
     duck: bool = True               # lowered under narration (see DuckingConfig.sfx_ducked_db)
+    category: str = "sfx"           # transition | impact | tension | emotional | micro | accent | sfx
+    loop: bool = False              # a bed: repeated under a whole scene by the sound designer
+    anchor: float = 0.0             # seconds into the file of its key moment (whoosh peak, hit, end of a riser)
 
 
 @dataclass(frozen=True)
 class Placeholder:
-    kind: str                       # "music" | "sfx"
+    kind: str                       # "music" | "sfx" | "ambience"
     description: str
     render: Callable[[], "object"]  # returns a float (n, 2) array at 48 kHz (docuforge.audio.synth)
     defaults: SfxDefaults = SfxDefaults()
@@ -87,18 +90,78 @@ PLACEHOLDERS: dict[str, Placeholder] = {
     "doc_drone": Placeholder("music", "documentary pad Dm-Bb-F-C, sub-bass, piano ostinato (64 s seamless loop)",
                              _synth("doc_drone")),
     "whoosh": Placeholder("sfx", "transition whoosh: swept band-pass noise, L->R pass-by, sub swell; peaks at 1.0 s",
-                          _synth("whoosh"), SfxDefaults(at="start", offset=-1.2, gain_db=-5.0)),
+                          _synth("whoosh"), SfxDefaults(at="start", offset=-1.2, gain_db=-5.0, category="transition",
+                                                        anchor=1.0)),
     "impact": Placeholder("sfx", "deep cinematic boom: 100->30 Hz sub drop, thump, crack, dark hall tail",
-                          _synth("impact"), SfxDefaults(at="end", offset=0.12, gain_db=-2.0)),
-    "boom": Placeholder("sfx", "alias of impact", _synth("boom"), SfxDefaults(at="start", offset=0.0, gain_db=-2.0)),
+                          _synth("impact"), SfxDefaults(at="end", offset=0.12, gain_db=-2.0, category="impact")),
+    "boom": Placeholder("sfx", "alias of impact", _synth("boom"),
+                        SfxDefaults(at="start", offset=0.0, gain_db=-2.0, category="impact")),
     "riser": Placeholder("sfx", "3 s tension riser (noise sweep, rising tone, reversed cymbal) ending on its anchor",
-                         _synth("riser"), SfxDefaults(at="start", offset=-3.0, gain_db=-7.0)),
+                         _synth("riser"), SfxDefaults(at="start", offset=-3.0, gain_db=-7.0, category="transition",
+                                                      anchor=3.0)),
     "tension": Placeholder("sfx", "10 s tension drone bed (sub, minor-second cluster, eerie partials, throb)",
-                           _synth("tension"), SfxDefaults(at="start", offset=-1.5, gain_db=-13.0, duck=False)),
+                           _synth("tension"), SfxDefaults(at="start", offset=-1.5, gain_db=-13.0, duck=False,
+                                                          category="tension")),
     "heartbeat": Placeholder("sfx", "three slow heartbeats", _synth("heartbeat"),
-                             SfxDefaults(at="start", offset=0.0, gain_db=-5.0, duck=False)),
+                             SfxDefaults(at="start", offset=0.0, gain_db=-5.0, duck=False, category="tension")),
     "shimmer": Placeholder("sfx", "bell shimmer arpeggio in a bright hall, for reveals / hopeful moments",
-                           _synth("shimmer"), SfxDefaults(at="start", offset=-0.3, gain_db=-9.0)),
+                           _synth("shimmer"), SfxDefaults(at="start", offset=-0.3, gain_db=-9.0, category="accent")),
+    # ---- Phase 3: cinematic layers (sound_design.py places them; scripts may name them too)
+    "sub_drop": Placeholder("sfx", "sub-bass drop 78->26 Hz for reveals and dramatic cuts", _synth("sub_drop"),
+                            SfxDefaults(gain_db=-4.0, category="impact")),
+    "rumble": Placeholder("sfx", "low-frequency rumble swelling and fading over 4.5 s", _synth("rumble"),
+                          SfxDefaults(gain_db=-9.0, category="impact", duck=False)),
+    "reverse_impact": Placeholder("sfx", "reversed boom: swells up and stops dead on its anchor (2.6 s)",
+                                  _synth("reverse_impact"),
+                                  SfxDefaults(offset=-2.6, gain_db=-6.0, category="transition", anchor=2.6)),
+    "sweep": Placeholder("sfx", "soft filtered-noise sweep for related scenes (1.8 s)", _synth("sweep"),
+                         SfxDefaults(offset=-1.2, gain_db=-12.0, category="transition", anchor=1.2)),
+    "whoosh_fast": Placeholder("sfx", "short whoosh for fast sequences (peak at 0.45 s)", _synth("whoosh_fast"),
+                               SfxDefaults(offset=-0.55, gain_db=-7.0, category="transition", anchor=0.45)),
+    "whoosh_soft": Placeholder("sfx", "gentle airy pass-by (peak at 1.2 s)", _synth("whoosh_soft"),
+                               SfxDefaults(offset=-1.3, gain_db=-9.0, category="transition", anchor=1.2)),
+    "falling": Placeholder("sfx", "falling transition: pitch and filter drop as energy drains (2.4 s)",
+                           _synth("falling"), SfxDefaults(at="end", offset=0.05, gain_db=-9.0, category="transition")),
+    "hit_precise": Placeholder("sfx", "tight clean hit for science / technology", _synth("hit_precise"),
+                               SfxDefaults(gain_db=-11.0, category="impact")),
+    "swell": Placeholder("sfx", "orchestral-style crescendo ending on its anchor (4 s)", _synth("swell"),
+                         SfxDefaults(offset=-4.0, gain_db=-9.0, category="emotional", anchor=4.0)),
+    "debris": Placeholder("sfx", "falling debris and dust", _synth("debris"), SfxDefaults(gain_db=-12.0, category="micro")),
+    "water_drip": Placeholder("sfx", "water drops in a resonant space", _synth("water_drip"),
+                              SfxDefaults(gain_db=-14.0, category="micro")),
+    "door": Placeholder("sfx", "old door creak and latch", _synth("door"), SfxDefaults(gain_db=-13.0, category="micro")),
+    "machine": Placeholder("sfx", "gears, servo whine and hum", _synth("machine"),
+                           SfxDefaults(gain_db=-15.0, category="micro")),
+    "footsteps": Placeholder("sfx", "footsteps", _synth("footsteps"), SfxDefaults(gain_db=-13.0, category="micro")),
+    "fire": Placeholder("sfx", "fire crackle", _synth("fire"), SfxDefaults(gain_db=-14.0, category="micro")),
+    "drone_low": Placeholder("sfx", "dark low drone bed (loops)", _synth("drone_low"),
+                             SfxDefaults(gain_db=-20.0, duck=False, category="tension", loop=True)),
+    "pulse": Placeholder("sfx", "heartbeat-like low pulse bed, ~67 bpm (loops)", _synth("pulse"),
+                         SfxDefaults(gain_db=-17.0, duck=False, category="tension", loop=True)),
+    "metallic": Placeholder("sfx", "bowed-metal tension texture (loops)", _synth("metallic"),
+                            SfxDefaults(gain_db=-23.0, duck=False, category="tension", loop=True)),
+    "pad": Placeholder("sfx", "warm emotional pad Am-F-C-G (loops)", _synth("pad"),
+                       SfxDefaults(gain_db=-22.0, duck=False, category="emotional", loop=True)),
+    "piano": Placeholder("sfx", "soft felt-piano texture (loops)", _synth("piano"),
+                         SfxDefaults(gain_db=-21.0, duck=False, category="emotional", loop=True)),
+    # ---- music cues chosen by the music supervisor
+    "music_emotional": Placeholder("music", "emotional bed: warm pad under a felt piano (48 s loop)",
+                                   _synth("music_emotional")),
+    "music_epic": Placeholder("music", "fallback for the orchestral climax cue (assets/music/music_epic.ogg)",
+                              _synth("music_epic")),
+    # ---- ambience loops (recordings in assets/ambience win)
+    **{name: Placeholder("ambience", desc, _synth(name)) for name, desc in (
+        ("amb_space", "deep space: sub drone, slow cosmic noise, distant glints"),
+        ("amb_deep", "deep atmosphere: dark rumble and low drone (default, historical)"),
+        ("amb_industrial", "industrial hum, machinery and distant clanks"),
+        ("amb_lab", "subtle lab room tone: ventilation, faint hum, soft ticking"),
+        ("amb_wind", "wind with slow gusts"),
+        ("amb_ocean", "ocean surf with slow swells"),
+        ("amb_river", "running water"),
+        ("amb_cave", "underground: dark room with drips"),
+        ("amb_forest", "forest: light wind and birds"),
+        ("amb_fire", "fire crackle and low roar"),
+    )},
 }
 
 
@@ -123,6 +186,14 @@ class AssetLibrary:
     def sfx_defaults(self, name: str) -> SfxDefaults:
         placeholder = PLACEHOLDERS.get(name)
         return placeholder.defaults if placeholder and placeholder.kind == "sfx" else SfxDefaults()
+
+    def names(self, kind: str) -> list[str]:
+        """Every sound of a kind: built-in names plus files dropped into assets/<kind>/."""
+        found = {n for n, p in PLACEHOLDERS.items() if p.kind == kind}
+        folder = self.user_dir(kind)
+        if folder.is_dir():
+            found |= {f.stem for f in folder.iterdir() if f.suffix.lower() in AUDIO_EXTENSIONS}
+        return sorted(found)
 
     def resolve(self, kind: str, name: str) -> tuple[Path | None, str]:
         """Return (path, origin) where origin is 'file' | 'user' | 'placeholder' | 'missing'."""

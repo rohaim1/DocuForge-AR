@@ -131,7 +131,9 @@ class PexelsConfig:
 @dataclass
 class AIConfig:
     enabled: bool = True
-    backend: str = "auto"         # auto (huggingface if HF_TOKEN, else pollinations) | pollinations | huggingface
+    # auto: gemini (GEMINI_API_KEY) -> huggingface (HF_TOKEN) -> pollinations, falling through per image
+    backend: str = "auto"         # auto | gemini | huggingface | pollinations
+    fallback: bool = True         # with a fixed backend, still fall back to pollinations when it fails
     style: str = ("cinematic documentary film still, dramatic natural lighting, volumetric light, atmospheric "
                   "haze, highly detailed, photorealistic, 35mm film, muted teal and amber colour grade, "
                   "no text, no letters")
@@ -140,6 +142,8 @@ class AIConfig:
     height: int = 1080
     pollinations_model: str = "flux"
     hf_model: str = "black-forest-labs/FLUX.1-schnell"
+    gemini_model: str = "gemini-2.5-flash-image"   # "Nano Banana"
+    gemini_interval: float = 6.0  # seconds between Gemini requests (free-tier friendly)
     variants: bool = True         # long scenes with one prompt get a second framing (detail / wide)
     variant_min_seconds: float = 8.0
     timeout: float = 180.0
@@ -273,8 +277,8 @@ def validate(cfg: VideoConfig) -> None:
         raise ValueError("crf must be between 0 and 51")
     if cfg.providers.pexels.media not in ("auto", "video", "photo"):
         raise ValueError("providers.pexels.media must be auto, video or photo")
-    if cfg.providers.ai.backend not in ("auto", "pollinations", "huggingface"):
-        raise ValueError("providers.ai.backend must be auto, pollinations or huggingface")
+    if cfg.providers.ai.backend not in ("auto", "gemini", "pollinations", "huggingface"):
+        raise ValueError("providers.ai.backend must be auto, gemini, huggingface or pollinations")
     if int(cfg.providers.max_shots) < 1 or float(cfg.providers.shot_seconds) <= 0:
         raise ValueError("providers.max_shots must be >= 1 and providers.shot_seconds > 0")
     if not isinstance(cfg.providers.ai.label, str):

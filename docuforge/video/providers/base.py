@@ -62,6 +62,7 @@ class ProviderContext:
     degradations: list = field(default_factory=list)  # human readable, end up in the report
     validate: Callable[[Path], Shot | None] | None = None
     budget: int = 0                  # shots this provider may add to the current scene (0 = its own choice)
+    seed_salt: dict = field(default_factory=dict)     # scene id -> regeneration count (new AI picture)
 
 
 class VisualProvider(ABC):

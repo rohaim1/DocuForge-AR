@@ -10,6 +10,10 @@
     python -m docuforge video build projects/demo [--vertical] [--visuals DIR]
     python -m docuforge video check projects/demo/output/final_video.mp4
     python -m docuforge video providers         # visual providers and their status
+    python -m docuforge video image projects/demo --scene s03 [--prompt "..."] [--new]
+                                                # (re)generate one scene's AI picture only
+
+    python -m docuforge web [--host 0.0.0.0] [--port 8000]   # mobile dashboard
 
     python -m docuforge build examples/demo_script.json --project demo   # audio + video
 """
@@ -78,6 +82,20 @@ def _build_parser() -> argparse.ArgumentParser:
     vcheck.add_argument("--fps", type=float, default=30.0)
 
     video.add_parser("providers", help="list visual providers and whether they are usable")
+    vimage = video.add_parser("image", help="(re)generate the AI picture of one scene, nothing else")
+    vimage.add_argument("project", help="project folder (projects/<name>) or project name")
+    vimage.add_argument("--projects-dir", type=Path, default=Path("projects"))
+    vimage.add_argument("--scene", required=True, metavar="ID")
+    vimage.add_argument("--prompt", help="new English prompt (saved into the project's script.json)")
+    vimage.add_argument("--new", action="store_true", help="a new picture of the same prompt (new seed)")
+    vimage.add_argument("--backend", choices=("auto", "gemini", "huggingface", "pollinations"))
+
+    web = sub.add_parser("web", help="mobile-first web dashboard (FastAPI)")
+    web.add_argument("--host", default="127.0.0.1",
+                     help="127.0.0.1 (this device only) or 0.0.0.0 (phones on your network; asks for a token)")
+    web.add_argument("--port", type=int, default=8000)
+    web.add_argument("--projects-dir", type=Path, default=Path("projects"))
+    web.add_argument("--token", help="access token for --host 0.0.0.0 (default: a random one, printed)")
 
     full = sub.add_parser("build", help="audio + video in one go: script JSON -> final_video.mp4")
     full.add_argument("script", type=Path)
@@ -234,6 +252,47 @@ def _cmd_video_providers(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_video_image(args: argparse.Namespace) -> int:
+    from docuforge.audio.script import ScriptError, load_script
+    from docuforge.core.env import load_dotenv
+    from docuforge.core.fsutil import atomic_write_json, read_json
+    from docuforge.video.config import build_video_config
+    from docuforge.video.images import generate_scene_images
+
+    load_dotenv()
+    project_dir = _project_dir(args.project, args.projects_dir)
+    script_path = project_dir / "script.json"
+    try:
+        script = load_script(script_path)
+    except ScriptError as exc:
+        log.error("%s", exc)
+        return 2
+    scene = next((s for s in script.scenes if s.id == args.scene), None)
+    if scene is None:
+        log.error("No scene '%s' in %s", args.scene, script_path)
+        return 2
+    if args.prompt:
+        data = read_json(script_path)
+        for raw in data["scenes"]:
+            if raw.get("id") == args.scene:
+                raw["visual_prompt"] = args.prompt.strip()
+        atomic_write_json(script_path, data)
+        scene = next(s for s in load_script(script_path).scenes if s.id == args.scene)
+    cfg = build_video_config({"providers": {"ai": {"backend": args.backend}}} if args.backend else None)
+    result = generate_scene_images(project_dir, scene, cfg, regenerate=args.new)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["images"] else 1
+
+
+def _cmd_web(args: argparse.Namespace) -> int:
+    try:
+        from docuforge.web.server import serve
+    except ImportError as exc:
+        log.error("The web dashboard needs FastAPI and Uvicorn: pip install -r requirements.txt (%s)", exc)
+        return 2
+    return serve(args.host, args.port, args.projects_dir, args.token)
+
+
 def _cmd_full_build(args: argparse.Namespace) -> int:
     from docuforge.audio import AudioEngine, EngineError, ScriptError, build_config, load_script
     from docuforge.audio.config import load_config_file
@@ -347,6 +406,7 @@ def main(argv: list[str] | None = None) -> int:
         ("audio", "build"): _cmd_build, ("audio", "assets"): _cmd_assets, ("audio", "check"): _cmd_check,
         ("audio", "providers"): _cmd_providers, ("video", "build"): _cmd_video_build,
         ("video", "check"): _cmd_video_check, ("video", "providers"): _cmd_video_providers,
+        ("video", "image"): _cmd_video_image, ("web", None): _cmd_web,
         ("build", None): _cmd_full_build,
     }
     try:

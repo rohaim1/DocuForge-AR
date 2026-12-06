@@ -6,7 +6,8 @@ sidechain compressor we draw a gain envelope for the music:
 * the duck starts ``attack`` seconds *before* each line (a compressor cannot look ahead),
 * the music swells back over ``release`` seconds in dramatic pauses,
 * gaps shorter than ``min_gap`` stay ducked, so short breaths do not make the music pump,
-* each scene's mood can lift the swell in the pause that follows it.
+* each scene's mood can lift the swell in the pause that follows it, and the sound designer can
+  set the music a little higher (climax) or lower (emotional pause) under a scene's narration.
 
 Ramps are linear in dB (perceptually smooth). The envelope becomes an FFmpeg ``volume``
 expression evaluated every 256 samples (~5 ms at 48 kHz), so there is no zipper noise.
@@ -24,6 +25,7 @@ class SpeechRegion:
     start: float
     end: float
     swell_after_db: float = 0.0
+    duck_offset_db: float = 0.0     # added to the ducked level under this region (music only)
 
 
 def merge_regions(regions: list[SpeechRegion], min_gap: float) -> list[SpeechRegion]:
@@ -31,9 +33,10 @@ def merge_regions(regions: list[SpeechRegion], min_gap: float) -> list[SpeechReg
     for region in sorted(regions, key=lambda r: r.start):
         if merged and region.start - merged[-1].end < min_gap:
             last = merged[-1]
-            merged[-1] = SpeechRegion(last.start, max(last.end, region.end), region.swell_after_db)
+            merged[-1] = SpeechRegion(last.start, max(last.end, region.end), region.swell_after_db,
+                                      max(last.duck_offset_db, region.duck_offset_db))
         else:
-            merged.append(SpeechRegion(region.start, region.end, region.swell_after_db))
+            merged.append(SpeechRegion(region.start, region.end, region.swell_after_db, region.duck_offset_db))
     return merged
 
 
@@ -57,9 +60,10 @@ def duck_points(regions: list[SpeechRegion], duration: float, *, open_db: float,
     for region in merge_regions(regions, min_gap):
         duck_from = max(points[-1][0], region.start - attack)
         duck_at = max(duck_from, region.start)
+        under = min(open_db, ducked_db + (region.duck_offset_db if swell else 0.0))
         points.append((duck_from, level))
-        points.append((duck_at, ducked_db))
-        points.append((max(duck_at, region.end), ducked_db))
+        points.append((duck_at, under))
+        points.append((max(duck_at, region.end), under))
         level = open_db + (region.swell_after_db if swell else 0.0)
         points.append((min(duration, max(duck_at, region.end) + release), level))
     points.append((duration, level))

@@ -7,7 +7,8 @@ Pipeline (each stage logs to ``<project>/logs``):
    once by Whisper, aligned to the script and cut into the same per-scene stems (external.py)
 2. Timeline with exact pauses + narration track  -> work/voice_track.wav
 3. Word timings (Whisper -> TTS boundaries -> estimate, checkpointed)
-4. Music bed + SFX plan (placeholders synthesised if no files supplied)
+4. Sound design (sound_design.py): scene profiles, pacing beats, ambience, beds, transitions,
+   impacts, micro effects and music cues -> work/sound_design.json; narration polish (voice FX)
 5. Premix + mastering, degrading gracefully      -> output/master_audio.wav
 6. QA of every output                            -> output/timestamps.json, output/report.json
 
@@ -24,8 +25,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from docuforge import __version__
-from docuforge.core.ffmpeg import FFmpegError, ffmpeg_bin, ffprobe_bin, ffmpeg_version, measure_loudness, probe_audio
-from docuforge.core.fsutil import atomic_write_json, sha256_json
+from docuforge.core.ffmpeg import (
+    FFmpegError, ffmpeg_bin, ffmpeg_version, ffprobe_bin, measure_loudness, probe_audio, run_ffmpeg,
+)
+from docuforge.core.fsutil import atomic_write_json, read_json, sha256_json, temp_path_for
 from docuforge.core.logging_setup import attach_project_logs, detach_handlers
 
 from .alignment import (
@@ -33,9 +36,10 @@ from .alignment import (
 )
 from .assets import AssetLibrary
 from .config import AudioConfig, mood_preset
-from .ducking import SpeechRegion, build_envelope, build_sfx_envelope
+from .ducking import SpeechRegion, build_envelope, build_sfx_envelope, duck_points
 from .external import ExternalVoiceoverError, build_external_timeline, split_voiceover
-from .mixer import MixPlan, SfxEvent, master, render_premix
+from .mixer import LoopCue, MixPlan, SfxEvent, master, render_premix
+from .sound_design import SoundDesign, Span, design as design_sound
 from .qa import check_master, check_scene_stem
 from .script import Scene, Script
 from .state import StateStore, utc_now
@@ -46,6 +50,7 @@ log = logging.getLogger(__name__)
 
 REFERENCE_VOICE_LUFS = -18.0   # SFX gains are defined against narration at this loudness
 TIMESTAMPS_VERSION = 2
+VOICE_FX = "highpass=f=70,acompressor=threshold=0.1:ratio=2.5:attack=8:release=140:makeup=1,equalizer=f=3200:t=q:w=1.2:g=1.5"
 
 
 class EngineError(RuntimeError):
@@ -138,11 +143,12 @@ class AudioEngine:
                 stages["alignment"] = time.monotonic() - t
 
             t = time.monotonic()
-            voice_loudness = measure_loudness(voice_path)
+            mix_voice = self._voice_fx(voice_path, timeline, degradations)
+            voice_loudness = measure_loudness(mix_voice)
             if voice_loudness.integrated_lufs <= -70.0:
                 raise EngineError("Narration track is silent; refusing to master it")
-            plan, music_info = self._plan_mix(script.scenes, timeline, voice_path,
-                                              voice_loudness.integrated_lufs, degradations)
+            plan, music_info, design = self._plan_mix(script.scenes, timeline, mix_voice,
+                                                      voice_loudness.integrated_lufs, degradations)
             stages["plan"] = time.monotonic() - t
 
             t = time.monotonic()
@@ -156,8 +162,10 @@ class AudioEngine:
                            for s in script.scenes]
             stages["qa"] = time.monotonic() - t
 
+            design_report = self._design_report(script.scenes, design, plan, mix_label)
+            atomic_write_json(self.work_dir / "sound_design.json", design_report)
             timestamps = self._timestamps(script, timeline, audios, timings, plan, music_info,
-                                          master_stats, aligner, narration)
+                                          master_stats, aligner, narration, design_report)
             timestamps_path = self.output_dir / "timestamps.json"
             atomic_write_json(timestamps_path, timestamps)
 
@@ -187,7 +195,9 @@ class AudioEngine:
                     "model": aligner.label, "available": aligner.available, "error": aligner.load_error,
                     "load_seconds": round(aligner.load_seconds, 2)},
                 "music": music_info,
-                "sfx": [e.to_dict() for e in plan.sfx],
+                "voice_fx": mix_voice != voice_path,
+                "sfx": [e.to_dict() for e in plan.sfx if e.category == "script"],
+                "sound_design": {k: v for k, v in design_report.items() if k != "scenes"},
                 "checks": [c.to_dict() for c in checks + stem_checks],
                 "degradations": degradations,
                 "config": self.cfg.to_dict(),
@@ -320,11 +330,59 @@ class AudioEngine:
             })
         return timings
 
+    def _voice_fx(self, voice_path: Path, timeline: Timeline, degradations: list[str]) -> Path:
+        """Narration polish: 70 Hz high-pass, gentle 2.5:1 compression, a touch of presence.
+        Sample-exact (no latency); any failure keeps the untouched narration."""
+        if not (self.cfg.sound_design.enabled and self.cfg.sound_design.voice_fx):
+            return voice_path
+        out = self.work_dir / "voice_fx.wav"
+        tmp = temp_path_for(out)
+        try:
+            run_ffmpeg(["-i", str(voice_path), "-af", VOICE_FX, "-c:a", "pcm_f32le", str(tmp)], desc="voice fx")
+            if abs(probe_audio(tmp).duration - timeline.duration) > 0.01:
+                raise FFmpegError("voice FX changed the narration length")
+            tmp.replace(out)
+            return out
+        except (FFmpegError, OSError) as exc:
+            degradations.append(f"voice FX skipped: {str(exc).splitlines()[0]}")
+            log.warning("Voice FX failed, using the plain narration: %s", exc)
+            return voice_path
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+
+    def _loudness(self, path: Path) -> float:
+        """Integrated loudness of an asset file, cached by path, size and time."""
+        cache_path = self.work_dir / "asset_loudness.json"
+        if not hasattr(self, "_lufs_cache"):
+            try:
+                self._lufs_cache = read_json(cache_path) if cache_path.is_file() else {}
+            except (OSError, ValueError):
+                self._lufs_cache = {}
+        st = path.stat()
+        key = f"{path.resolve()}|{st.st_size}|{int(st.st_mtime)}"
+        if key not in self._lufs_cache:
+            self._lufs_cache[key] = measure_loudness(path).integrated_lufs
+            atomic_write_json(cache_path, self._lufs_cache)
+        return self._lufs_cache[key]
+
     def _plan_mix(self, scenes: list[Scene], timeline: Timeline, voice_path: Path, voice_lufs: float,
-                  degradations: list[str]) -> tuple[MixPlan, dict]:
+                  degradations: list[str]) -> tuple[MixPlan, dict, SoundDesign | None]:
         sr = timeline.sample_rate
         plan = MixPlan(voice_path=voice_path, duration=timeline.duration)
         music_info: dict = {"enabled": bool(self.cfg.music)}
+        sd = self.cfg.sound_design
+        design: SoundDesign | None = None
+        if sd.enabled:
+            try:
+                spans = [Span(x.speech_start / sr, x.speech_end / sr, x.pause_end / sr) for x in timeline.slots]
+                design = design_sound(scenes, spans, timeline.duration, self.cfg)
+            except Exception as exc:   # the designer must never stop a run
+                degradations.append(f"sound design skipped: {type(exc).__name__}: {exc}")
+                log.exception("Sound design failed; mixing the script's own cues only")
+        regions = design.regions if design else [
+            SpeechRegion(slot.speech_start / sr, slot.speech_end / sr, mood_preset(slot.mood).music_swell_db)
+            for slot in timeline.slots]
 
         if self.cfg.music:
             try:
@@ -334,11 +392,7 @@ class AudioEngine:
                 info = probe_audio(path)
                 if info.duration < 1.0:
                     raise ValueError(f"music file too short ({info.duration:.2f}s)")
-                music_lufs = measure_loudness(path).integrated_lufs
-                regions = [
-                    SpeechRegion(slot.speech_start / sr, slot.speech_end / sr, mood_preset(slot.mood).music_swell_db)
-                    for slot in timeline.slots
-                ]
+                music_lufs = self._loudness(path)
                 plan.music_path = path
                 plan.music_gain_db = voice_lufs - music_lufs
                 plan.envelope = build_envelope(regions, timeline.duration, self.cfg.ducking)
@@ -348,12 +402,27 @@ class AudioEngine:
                                    "file_lufs": round(music_lufs, 2), "gain_db": round(plan.music_gain_db, 2),
                                    "level_db": self.cfg.ducking.music_db, "ducked_db": self.cfg.ducking.ducked_db,
                                    "envelope_points": len(plan.envelope), "looped": info.duration < timeline.duration})
-                log.info("Music '%s' (%s): %.1f LUFS, gain %+.1f dB, %d envelope points",
-                         self.cfg.music, origin, music_lufs, plan.music_gain_db, len(plan.envelope))
+                if design:
+                    plan.music_cues = self._music_cues(design, (path, origin, info.duration, music_lufs),
+                                                       voice_lufs, degradations)
+                    music_info["cues"] = [c.to_dict() for c in plan.music_cues]
+                log.info("Music '%s' (%s): %.1f LUFS, gain %+.1f dB, %d envelope points, %d cue(s)",
+                         self.cfg.music, origin, music_lufs, plan.music_gain_db, len(plan.envelope),
+                         len(plan.music_cues) or 1)
             except Exception as exc:
                 degradations.append(f"music disabled: {type(exc).__name__}: {str(exc).splitlines()[0]}")
                 log.error("Music unavailable, continuing without it: %s", exc)
                 plan.music_path = None
+                plan.music_cues = []
+
+        if design:
+            plan.ambience = self._ambience_cues(design, voice_lufs, timeline.duration, degradations)
+            if plan.ambience:
+                speech = [SpeechRegion(x.speech_start / sr, x.speech_end / sr) for x in timeline.slots]
+                d = self.cfg.ducking
+                plan.ambience_envelope = duck_points(
+                    speech, timeline.duration, open_db=0.0, ducked_db=sd.ambience_ducked_db - sd.ambience_db,
+                    attack=0.8, release=1.6, min_gap=d.min_gap, swell=False)
 
         if self.cfg.sfx_enabled:
             slots = {slot.scene_id: slot for slot in timeline.slots}
@@ -363,12 +432,95 @@ class AudioEngine:
                                             voice_lufs, degradations)
                     if event:
                         plan.sfx.append(event)
+            if design:
+                plan.sfx += self._designed_sfx(design, voice_lufs, timeline.duration, degradations)
             if self.cfg.ducking.sfx_ducked_db < 0 and any(e.duck for e in plan.sfx):
                 regions = [SpeechRegion(slot.speech_start / sr, slot.speech_end / sr) for slot in timeline.slots]
                 plan.sfx_envelope = build_sfx_envelope(regions, timeline.duration, self.cfg.ducking)
             log.info("SFX: %d cue(s) placed (%d lowered %.0f dB under narration)", len(plan.sfx),
                      sum(e.duck for e in plan.sfx) if plan.sfx_envelope else 0, self.cfg.ducking.sfx_ducked_db)
-        return plan, music_info
+        if design:
+            log.info("Sound design: %d ambience/bed loop(s), %d designed effect(s), music cues: %s",
+                     len(plan.ambience), sum(e.category != "script" for e in plan.sfx),
+                     ", ".join(c.name for c in plan.music_cues) or "single bed")
+        return plan, music_info, design
+
+    def _asset(self, kind: str, name: str) -> tuple[Path, str, float]:
+        path, origin = self.assets.resolve(kind, name)
+        if path is None:
+            raise FileNotFoundError(f"no {kind} named '{name}'")
+        info = probe_audio(path)
+        if info.duration <= 0.05:
+            raise ValueError(f"{kind} '{name}' is empty")
+        return path, origin, info.duration
+
+    def _music_cues(self, design: SoundDesign, primary, voice_lufs, degradations) -> list[LoopCue]:
+        cues = []
+        for e in (x for x in design.events if x.kind == "music"):
+            path, origin, length, lufs = primary
+            if e.name != self.cfg.music:
+                try:
+                    path, origin, length = self._asset("music", e.name)
+                    lufs = self._loudness(path)
+                except Exception as exc:
+                    degradations.append(f"music cue '{e.name}' unavailable ({str(exc).splitlines()[0]}); "
+                                        f"kept '{self.cfg.music}'")
+                    path, origin, length, lufs = primary
+            offset = e.start % length if e.offset is None else e.offset
+            cues.append(LoopCue(e.name, path, e.start, e.end, voice_lufs - lufs + e.gain_db, e.fade_in, e.fade_out,
+                                offset, e.scene_id, origin, "music", e.reason))
+        return cues
+
+    def _ambience_cues(self, design: SoundDesign, voice_lufs, total, degradations) -> list[LoopCue]:
+        sd = self.cfg.sound_design
+        cues = []
+        for e in (x for x in design.events if x.kind in ("ambience", "bed")):
+            try:
+                path, origin, length = self._asset("ambience" if e.kind == "ambience" else "sfx", e.name)
+                if e.kind == "ambience":
+                    gain = voice_lufs - self._loudness(path) + sd.ambience_db + e.gain_db
+                else:
+                    gain = e.gain_db + (voice_lufs - REFERENCE_VOICE_LUFS)
+            except Exception as exc:
+                degradations.append(f"[{e.scene_id}] {e.kind} '{e.name}' skipped: {str(exc).splitlines()[0]}")
+                continue
+            end, fade_out = e.end, e.fade_out
+            defaults = self.assets.sfx_defaults(e.name)
+            if e.kind == "bed" and not defaults.loop and end - e.start > length:   # one pass of a non-loop bed
+                end = e.start + length
+                fade_out = min(fade_out, length / 3)
+            offset = e.start % length if e.offset is None else e.offset
+            cues.append(LoopCue(e.name, path, e.start, min(end, total), gain, e.fade_in, fade_out, offset,
+                                e.scene_id, origin, "ambience" if e.kind == "ambience" else "bed", e.reason))
+        return cues
+
+    def _designed_sfx(self, design: SoundDesign, voice_lufs, total, degradations) -> list[SfxEvent]:
+        events = []
+        for e in (x for x in design.events if x.kind == "sfx"):
+            try:
+                path, origin, length = self._asset("sfx", e.name)
+            except Exception as exc:
+                degradations.append(f"[{e.scene_id}] designed sfx '{e.name}' skipped: {str(exc).splitlines()[0]}")
+                continue
+            if e.start >= total or e.start + length <= 0:
+                continue
+            events.append(SfxEvent(e.name, path, e.start, e.gain_db + (voice_lufs - REFERENCE_VOICE_LUFS), length,
+                                   e.scene_id, origin, e.duck, e.category, e.reason))
+        return events
+
+    def _design_report(self, scenes: list[Scene], design: SoundDesign | None, plan: MixPlan, mix_label: str) -> dict:
+        """What the listener hears, per scene: the plan as actually mixed (after any fallback)."""
+        if design is None:
+            return {"enabled": False, "mix": mix_label, "scenes": {}}
+        layers: dict[str, list[dict]] = {}
+        for item in [*plan.music_cues, *plan.ambience, *plan.sfx]:
+            layers.setdefault(item.scene_id, []).append(item.to_dict())
+        out = {}
+        for scene, info in zip(scenes, design.scenes):
+            out[scene.id] = {**info, "events": sorted(layers.get(scene.id, []), key=lambda x: x["start"])}
+        return {"enabled": True, "mix": mix_label, "music_supervised": design.music_supervised,
+                "music_tracks": design.music_tracks, "ambience_cues": len(plan.ambience),
+                "designed_effects": sum(e.category != "script" for e in plan.sfx), "scenes": out}
 
     def _sfx_event(self, scene, cue, slot, sr, total, voice_lufs, degradations) -> SfxEvent | None:
         try:
@@ -403,14 +555,20 @@ class AudioEngine:
 
     def _mix_with_fallbacks(self, plan: MixPlan, master_path: Path, degradations: list[str]):
         attempts: list[tuple[str, MixPlan]] = [("full", plan)]
+        script_sfx = [e for e in plan.sfx if e.category == "script"]
+        if plan.ambience or plan.music_cues or len(script_sfx) != len(plan.sfx):
+            attempts.append(("without_sound_design", replace(plan, ambience=[], music_cues=[], sfx=script_sfx)))
         if plan.music_path and plan.sfx:
-            attempts += [("without_music", replace(plan, music_path=None)), ("without_sfx", replace(plan, sfx=[]))]
-        if plan.music_path or plan.sfx:
-            attempts.append(("voice_only", replace(plan, music_path=None, sfx=[])))
+            attempts += [("without_music", replace(plan, music_path=None, music_cues=[], ambience=[], sfx=script_sfx)),
+                         ("without_sfx", replace(plan, sfx=[], ambience=[], music_cues=[]))]
+        if plan.music_path or plan.sfx or plan.ambience:
+            attempts.append(("voice_only", replace(plan, music_path=None, music_cues=[], ambience=[], sfx=[])))
         premix_path = self.work_dir / "premix.wav"
         for label, candidate in attempts:
             try:
-                log.info("Mixing (%s): music=%s, %d sfx", label, bool(candidate.music_path), len(candidate.sfx))
+                log.info("Mixing (%s): music=%s (%d cue(s)), %d ambience/bed loop(s), %d sfx", label,
+                         bool(candidate.music_path), len(candidate.music_cues), len(candidate.ambience),
+                         len(candidate.sfx))
                 render_premix(candidate, self.cfg, premix_path, self.work_dir)
                 result = master(premix_path, self.cfg, master_path, duration=candidate.duration)
                 if label != "full":
@@ -426,7 +584,8 @@ class AudioEngine:
 
     # ------------------------------------------------------------------ outputs
     def _timestamps(self, script: Script, timeline: Timeline, audios, timings, plan: MixPlan,
-                    music_info: dict, master_stats: dict, aligner, narration: dict | None = None) -> dict:
+                    music_info: dict, master_stats: dict, aligner, narration: dict | None = None,
+                    design_report: dict | None = None) -> dict:
         sr = timeline.sample_rate
         sfx_by_scene: dict[str, list[dict]] = {}
         for event in plan.sfx:
@@ -455,6 +614,7 @@ class AudioEngine:
                 "transcript": timing.transcript,
                 "voice": audios[scene.id].voice,
                 "sfx": sfx_by_scene.get(scene.id, []),
+                "sound_design": (design_report or {}).get("scenes", {}).get(scene.id),
                 "words": words,
             })
         probe = master_stats.get("probe", {})

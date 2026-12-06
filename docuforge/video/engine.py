@@ -208,8 +208,10 @@ class VideoEngine:
                                  self.project_dir) if d]
         search = [*self.visuals_dirs, *(Path(d) for d in cfg.providers.visuals_dirs),
                   self.project_dir / "visuals", self.assets_root / "visuals"]
+        from .images import load_salts
         ctx = ProviderContext(cfg=cfg, project_dir=self.project_dir, search_dirs=search, base_dirs=base_dirs,
-                              cache_dir=self.project_dir / "cache", degradations=degradations)
+                              cache_dir=self.project_dir / "cache", degradations=degradations,
+                              seed_salt=load_salts(self.project_dir))
         shots: dict[str, list[Shot]] = {}
         for scene in tl.scenes:
             chosen = self._scene_shots(scene, providers, ctx, cfg, degradations)

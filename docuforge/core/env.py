@@ -44,6 +44,55 @@ def default_dotenv_paths() -> list[Path]:
     return paths
 
 
+SECRET_KEYS = ("GEMINI_API_KEY", "PEXELS_API_KEY", "HF_TOKEN", "POLLINATIONS_API_KEY")
+
+
+def save_dotenv_values(values: dict[str, str], path: Path | None = None) -> Path:
+    """Set keys in a ``.env`` file (created with owner-only permissions), keeping other lines.
+    An empty value removes the key. The process environment is updated too."""
+    path = Path(path) if path else default_dotenv_paths()[-1]
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.is_file() else []
+    pending = {k: v for k, v in values.items()}
+    out = []
+    for line in lines:
+        match = _LINE.match(line.strip())
+        key = match.group(1) if match else None
+        if key in pending:
+            value = pending.pop(key)
+            if value:
+                out.append(f"{key}={_quote(value)}")
+            continue
+        out.append(line)
+    out += [f"{k}={_quote(v)}" for k, v in pending.items() if v]
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out) + "\n")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, path)
+    for key, value in values.items():
+        if value:
+            os.environ[key] = value
+        else:
+            os.environ.pop(key, None)
+    return path
+
+
+def _quote(value: str) -> str:
+    if any(c in value for c in "\r\n"):
+        raise ValueError("a key cannot contain line breaks")
+    return f'"{value}"' if any(c.isspace() or c in "#'\"" for c in value) else value
+
+
+def key_status(keys=SECRET_KEYS) -> dict[str, str | None]:
+    """Masked view of the keys (never the values): 'set ...ab12' or None."""
+    return {k: (f"…{os.environ[k][-4:]}" if len(os.environ.get(k, "")) >= 8 else "set") if os.environ.get(k)
+            else None for k in keys}
+
+
 def load_dotenv(paths: list[Path] | None = None, override: bool = False) -> list[str]:
     """Load every existing file in ``paths`` (default: ./.env then <repo>/.env).
     Returns the names of the variables that were set."""

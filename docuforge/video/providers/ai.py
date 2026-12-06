@@ -1,14 +1,20 @@
 """AI image generation provider: a custom cinematic still for each scene from its ``visual_prompt``.
 
-Backends (chosen automatically, or with ``providers.ai.backend``):
+Backends (chosen automatically, or with ``providers.ai.backend``). ``auto`` tries them in this
+order for every image and falls through to the next one when a request fails:
 
+* ``gemini`` - Google Gemini "Nano Banana" (``gemini-2.5-flash-image``) through the Gemini REST
+  API, with ``GEMINI_API_KEY`` in the environment or ``.env`` (key from aistudio.google.com).
+  Google states that every image it generates carries an invisible SynthID watermark; whether a
+  free quota covers image generation depends on your Google account and region.
 * ``huggingface`` - Hugging Face Inference (``HF_TOKEN`` in the environment or ``.env``;
   free accounts get a monthly allowance). Default model: FLUX.1-schnell.
 * ``pollinations`` - https://pollinations.ai. Works without any key (the free anonymous tier
   serves ~1024x576 images that carry the service's logo); with ``POLLINATIONS_API_KEY``
   (free at enter.pollinations.ai) it uses Flux at full HD without the logo.
 
-Images are cached in ``projects/<name>/cache/ai/`` (keyed by backend, model, prompt, size and
+Pollinations is always the last automatic fallback; after it the video engine uses stock footage
+or the procedural backgrounds. Images are cached in ``projects/<name>/cache/ai/`` (keyed by backend, model, prompt, size and
 seed), so re-runs need no network and stay identical. Every generated image is listed in
 ``output/visual_credits.json`` with its prompt and seed. Any failure (offline, rate limit,
 bad response) only means "no image": the engine falls through to stock footage or the
@@ -17,6 +23,7 @@ procedural backgrounds and never stops.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -39,6 +46,10 @@ log = logging.getLogger(__name__)
 POLLINATIONS_ANON = "https://image.pollinations.ai"
 POLLINATIONS_API = "https://gen.pollinations.ai"
 HF_API = "https://router.huggingface.co/hf-inference/models"
+GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models"
+BACKENDS = ("gemini", "huggingface", "pollinations")
+BACKEND_LABELS = {"gemini": "Google Gemini (Nano Banana)", "huggingface": "Hugging Face Inference",
+                  "pollinations": "Pollinations.ai"}
 MAX_IMAGE_BYTES = 40 * 1024 * 1024
 
 # Framing variants used when a long scene needs a second image and the script gave one prompt.
@@ -46,7 +57,9 @@ VARIANTS = ("", "close-up detail shot, shallow depth of field", "wide establishi
 
 
 class AIImageError(RuntimeError):
-    pass
+    def __init__(self, message: str, fatal: bool = False):
+        super().__init__(message)
+        self.fatal = fatal          # the backend refused us (bad key, no quota): skip it for the run
 
 
 def scene_prompts(scene) -> list[str]:
@@ -54,8 +67,10 @@ def scene_prompts(scene) -> list[str]:
     return list(getattr(scene.visual, "prompts", []) or [])
 
 
-def seed_for_prompt(scene_id: str, prompt: str, index: int) -> int:
-    digest = hashlib.sha256(f"{scene_id}|{prompt}|{index}".encode("utf-8")).digest()
+def seed_for_prompt(scene_id: str, prompt: str, index: int, salt: int = 0) -> int:
+    """Stable seed per scene/prompt/image; ``salt`` > 0 asks for a new picture of the same prompt."""
+    text = f"{scene_id}|{prompt}|{index}" + (f"|regen{salt}" if salt else "")
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
     return int.from_bytes(digest[:4], "big") % 2_000_000_000
 
 
@@ -134,8 +149,12 @@ class AIImageProvider(VisualProvider):
 
     def __init__(self, backend: str | None = None, hf_token: str | None = None,
                  pollinations_key: str | None = None, pollinations_base: str | None = None,
-                 hf_base: str | None = None):
+                 hf_base: str | None = None, gemini_key: str | None = None, gemini_base: str | None = None):
         self.backend_choice = backend
+        self.gemini_key = (gemini_key if gemini_key is not None
+                           else os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+        self.gemini_base = (gemini_base or os.environ.get("GEMINI_API_BASE") or GEMINI_API).rstrip("/")
+        self._backend_disabled: dict[str, str] = {}
         self.hf_token = (hf_token if hf_token is not None
                          else os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_API_TOKEN") or "").strip()
         self.pollinations_key = (pollinations_key if pollinations_key is not None
@@ -147,24 +166,46 @@ class AIImageProvider(VisualProvider):
         self._last_request = 0.0
 
     # ------------------------------------------------------------------ selection
-    def backend(self, cfg=None) -> str:
+    def chain(self, cfg=None) -> list[str]:
+        """Backends to try for each image, best first (those refused earlier in the run are skipped)."""
         choice = self.backend_choice or (cfg.providers.ai.backend if cfg is not None else "auto")
         if choice == "auto":
-            return "huggingface" if self.hf_token else "pollinations"
-        return choice
+            order = [b for b, ok in (("gemini", self.gemini_key), ("huggingface", self.hf_token)) if ok]
+            order.append("pollinations")
+        else:
+            fallback = cfg.providers.ai.fallback if cfg is not None else True
+            order = [choice] + (["pollinations"] if fallback and choice != "pollinations" else [])
+        return [b for b in order if b not in self._backend_disabled and self._has_key(b)]
+
+    def _has_key(self, backend: str) -> bool:
+        return {"gemini": bool(self.gemini_key), "huggingface": bool(self.hf_token)}.get(backend, True)
+
+    def backend(self, cfg=None) -> str:
+        chain = self.chain(cfg)
+        return chain[0] if chain else "pollinations"
 
     def available(self) -> tuple[bool, str]:
         if self._disabled_reason:
             return False, self._disabled_reason
         if self.backend_choice == "huggingface" and not self.hf_token:
             return False, "HF_TOKEN is not set"
+        if self.backend_choice == "gemini" and not self.gemini_key:
+            return False, "GEMINI_API_KEY is not set"
+        if not self.chain():
+            return False, "; ".join(f"{b}: {r}" for b, r in self._backend_disabled.items()) or "no backend"
         return True, ""
 
     def describe(self, cfg=None) -> str:
-        backend = self.backend(cfg)
-        if backend == "huggingface":
-            return "Hugging Face Inference (HF_TOKEN)"
-        return "Pollinations.ai (" + ("API key" if self.pollinations_key else "anonymous tier, ~1024x576 with logo") + ")"
+        parts = []
+        for backend in self.chain(cfg):
+            if backend == "gemini":
+                parts.append("Gemini Nano Banana (GEMINI_API_KEY)")
+            elif backend == "huggingface":
+                parts.append("Hugging Face Inference (HF_TOKEN)")
+            else:
+                parts.append("Pollinations.ai (" + ("API key" if self.pollinations_key
+                                                    else "anonymous tier, ~1024x576 with logo") + ")")
+        return " -> ".join(parts) or "none"
 
     # ------------------------------------------------------------------ provider API
     def wants(self, scene, ctx: ProviderContext) -> bool:
@@ -187,7 +228,8 @@ class AIImageProvider(VisualProvider):
                 break
             variant = VARIANTS[index % len(VARIANTS)] if len(prompts) == 1 else ""
             try:
-                shot = self.generate(scene.id, prompt, index, variant, ctx)
+                shot = self.generate(scene.id, prompt, index, variant, ctx,
+                                     salt=int((ctx.seed_salt or {}).get(scene.id, 0)))
             except AIImageError as exc:
                 ctx.degradations.append(f"[{scene.id}] AI image failed: {exc}")
                 log.warning("[%s] AI image failed: %s", scene.id, exc)
@@ -200,13 +242,33 @@ class AIImageProvider(VisualProvider):
             shots.append(shot)
         return shots
 
-    def generate(self, scene_id: str, prompt: str, index: int, variant: str, ctx: ProviderContext) -> Shot:
+    def generate(self, scene_id: str, prompt: str, index: int, variant: str, ctx: ProviderContext,
+                 salt: int = 0) -> Shot:
+        """One image, from the first backend of the chain that delivers (cached images win)."""
+        chain = self.chain(ctx.cfg)
+        if not chain:
+            raise AIImageError(self.available()[1] or "no image backend available")
+        errors = []
+        for n, backend in enumerate(chain):
+            try:
+                return self._generate_with(backend, scene_id, prompt, index, variant, ctx, salt)
+            except AIImageError as exc:
+                if exc.fatal:
+                    self._backend_disabled[backend] = str(exc)
+                errors.append(f"{backend}: {exc}")
+                if n + 1 < len(chain):
+                    ctx.degradations.append(f"[{scene_id}] {BACKEND_LABELS[backend]} failed ({exc}); "
+                                            f"trying {BACKEND_LABELS[chain[n + 1]]}")
+                    log.warning("[%s] %s failed (%s); falling back to %s", scene_id, backend, exc, chain[n + 1])
+        raise AIImageError("; ".join(errors))
+
+    def _generate_with(self, backend: str, scene_id: str, prompt: str, index: int, variant: str,
+                       ctx: ProviderContext, salt: int = 0) -> Shot:
         acfg = ctx.cfg.providers.ai
-        backend = self.backend(ctx.cfg)
         full_prompt = ", ".join(p for p in (prompt.strip().rstrip("."), variant, acfg.style.strip()) if p)
-        seed = seed_for_prompt(scene_id, prompt, index)
-        model = acfg.hf_model if backend == "huggingface" else acfg.pollinations_model
-        keyed = backend == "huggingface" or bool(self.pollinations_key)
+        seed = seed_for_prompt(scene_id, prompt, index, salt)
+        model = {"huggingface": acfg.hf_model, "gemini": acfg.gemini_model}.get(backend, acfg.pollinations_model)
+        keyed = backend in ("huggingface", "gemini") or bool(self.pollinations_key)
         width, height = int(acfg.width), int(acfg.height)
         key = hashlib.sha256(json.dumps([backend, model, keyed, full_prompt, acfg.negative_prompt, width, height,
                                          seed], ensure_ascii=False).encode("utf-8")).hexdigest()[:20]
@@ -223,13 +285,15 @@ class AIImageProvider(VisualProvider):
                 atomic_write_json(meta_path, meta)
         else:
             started = time.monotonic()
-            if backend == "huggingface":
+            if backend == "gemini":
+                data, served_model = self._gemini(full_prompt, model, width, height, seed, acfg)
+            elif backend == "huggingface":
                 data, served_model = self._huggingface(full_prompt, model, width, height, seed, acfg)
             else:
                 data, served_model = self._pollinations(full_prompt, model, width, height, seed, acfg)
             size = check_image(data)
             meta = {"backend": backend, "model": served_model or model, "prompt": full_prompt,
-                    "scene_prompt": prompt, "seed": seed, "size": list(size), "keyed": keyed,
+                    "scene_prompt": prompt, "seed": seed, "salt": salt, "size": list(size), "keyed": keyed,
                     "seconds": round(time.monotonic() - started, 1)}
             with Image.open(io.BytesIO(data)) as im:
                 self._store(path, im, meta)
@@ -239,13 +303,16 @@ class AIImageProvider(VisualProvider):
         if any(meta.get("trim") or []):
             log.info("[%s] AI image: removed a flat border (l/t/r/b %s px)", scene_id, meta["trim"])
         shot = inspect_media(path, "ai")
+        backend = meta["backend"]
         shot.credit = {
-            "provider": "Pollinations.ai" if meta["backend"] == "pollinations" else "Hugging Face Inference",
-            "kind": "ai-image", "model": meta["model"], "prompt": meta["prompt"], "seed": meta["seed"],
-            "url": "https://pollinations.ai" if meta["backend"] == "pollinations" else
-            f"https://huggingface.co/{meta['model']}",
-            "note": "AI-generated illustration, not a historical photograph",
-            "source": "pollinations.ai" if meta["backend"] == "pollinations" else "Hugging Face",
+            "provider": BACKEND_LABELS.get(backend, backend), "kind": "ai-image", "backend": backend,
+            "model": meta["model"], "prompt": meta["prompt"], "seed": meta["seed"],
+            "url": {"pollinations": "https://pollinations.ai", "gemini": "https://ai.google.dev/gemini-api"}.get(
+                backend, f"https://huggingface.co/{meta['model']}"),
+            "note": "AI-generated illustration, not a historical photograph" + (
+                "; Google states that Gemini images carry an invisible SynthID watermark" if backend == "gemini"
+                else ""),
+            "source": {"pollinations": "pollinations.ai", "gemini": "Google Gemini"}.get(backend, "Hugging Face"),
         }
         return shot
 
@@ -266,7 +333,8 @@ class AIImageProvider(VisualProvider):
             time.sleep(wait)
         self._last_request = time.monotonic()
 
-    def _request(self, request: urllib.request.Request, acfg, interval: float) -> tuple[bytes, dict]:
+    def _request(self, request: urllib.request.Request, acfg, interval: float,
+                 expect: str = "image") -> tuple[bytes, dict]:
         last: Exception | None = None
         for attempt in range(int(acfg.retries) + 1):
             self._wait_turn(interval)
@@ -277,7 +345,7 @@ class AIImageProvider(VisualProvider):
                     self._last_request = time.monotonic()      # free tiers count from the end of a job
                     if len(data) > MAX_IMAGE_BYTES:
                         raise AIImageError("image exceeds the size limit")
-                    if not ctype.startswith("image/"):
+                    if not ctype.startswith("image/" if expect == "image" else "application/json"):
                         raise AIImageError(f"unexpected response type '{ctype}': {data[:160]!r}")
                     return data, dict(resp.headers)
             except urllib.error.HTTPError as exc:
@@ -285,10 +353,13 @@ class AIImageProvider(VisualProvider):
                 body = "" if ctype.startswith("image/") or not exc.fp else exc.read(300).decode("utf-8", "replace")
                 detail = f"HTTP {exc.code}" + (f": {body.strip()[:160]}" if body.strip() else "")
                 if exc.code in (401, 403):
-                    self._disabled_reason = f"request refused ({detail})"
-                    raise AIImageError(detail) from exc
+                    raise AIImageError(f"request refused ({detail})", fatal=True) from exc
+                if exc.code == 400 and ("API_KEY_INVALID" in body or "API key not valid" in body):
+                    raise AIImageError(f"API key rejected ({detail})", fatal=True) from exc
                 if exc.code in (400, 404, 413, 422):
                     raise AIImageError(detail) from exc
+                if exc.code == 429 and ("limit: 0" in body or "billing" in body.lower()):
+                    raise AIImageError(f"no quota for this model on this key ({detail})", fatal=True) from exc
                 # 402 / 429 (free-tier rate limit), 5xx: wait and try again
                 last = AIImageError(detail)
                 retry_after = exc.headers.get("Retry-After") if exc.headers else None
@@ -325,6 +396,39 @@ class AIImageProvider(VisualProvider):
         data, resp_headers = self._request(urllib.request.Request(url, headers=headers), acfg, interval)
         served = next((v for k, v in resp_headers.items() if k.lower() == "x-model-used"), "") or model
         return data, served
+
+    def _gemini(self, prompt: str, model: str, width: int, height: int, seed: int, acfg) -> tuple[bytes, str]:
+        """Gemini REST generateContent with an image-only response (``gemini-2.5-flash-image``)."""
+        if not self.gemini_key:
+            raise AIImageError("GEMINI_API_KEY is not set", fatal=True)
+        ratio = "16:9" if width >= height else "9:16"
+        text = (f"Create one photorealistic cinematic {ratio} image for a documentary film: {prompt}."
+                + (f" Avoid: {acfg.negative_prompt}." if acfg.negative_prompt else ""))
+        body = {"contents": [{"parts": [{"text": text}]}],
+                "generationConfig": {"responseModalities": ["IMAGE"], "seed": seed,
+                                     "imageConfig": {"aspectRatio": ratio}}}
+        request = urllib.request.Request(
+            f"{self.gemini_base}/{model}:generateContent", data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"x-goog-api-key": self.gemini_key, "Content-Type": "application/json",
+                     "User-Agent": f"DocuForge-AR/{__version__}"})
+        raw, _ = self._request(request, acfg, max(acfg.min_interval, acfg.gemini_interval), expect="json")
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except ValueError as exc:
+            raise AIImageError(f"Gemini returned invalid JSON ({exc})") from exc
+        candidates = payload.get("candidates") or []
+        for cand in candidates:
+            for part in (cand.get("content") or {}).get("parts") or []:
+                inline = part.get("inlineData") or part.get("inline_data") or {}
+                mime = inline.get("mimeType") or inline.get("mime_type") or ""
+                if inline.get("data") and mime.startswith("image/"):
+                    try:
+                        return base64.b64decode(inline["data"]), payload.get("modelVersion") or model
+                    except ValueError as exc:
+                        raise AIImageError(f"Gemini image data is not base64 ({exc})") from exc
+        reason = ((payload.get("promptFeedback") or {}).get("blockReason")
+                  or next((c.get("finishReason") for c in candidates if c.get("finishReason")), None) or "no image part")
+        raise AIImageError(f"Gemini returned no image ({reason})")
 
     def _huggingface(self, prompt: str, model: str, width: int, height: int, seed: int, acfg) -> tuple[bytes, str]:
         if not self.hf_token:

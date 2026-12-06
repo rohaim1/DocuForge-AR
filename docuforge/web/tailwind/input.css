@@ -1,0 +1,32 @@
+@font-face { font-family: "Cairo"; font-weight: 400; font-display: swap; src: url("/fonts/Cairo-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Cairo"; font-weight: 700; font-display: swap; src: url("/fonts/Cairo-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Alexandria"; font-weight: 700; font-display: swap; src: url("/fonts/Alexandria-Bold.ttf") format("truetype"); }
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .card { @apply rounded-2xl border border-white/10 bg-ink2 p-4 shadow-lg shadow-black/20; }
+  .title { @apply font-title text-base font-bold text-sand; }
+  .label { @apply block text-xs font-bold text-sand/70; }
+  .hint { @apply text-xs leading-relaxed text-sand/60; }
+  .field { @apply w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-sand placeholder:text-sand/35 focus:border-lime focus:outline-none focus:ring-2 focus:ring-lime/30; }
+  .choice { @apply flex cursor-pointer items-center gap-2 text-sm; }
+  .choice input { @apply h-4 w-4 accent-lime; }
+  .btn-primary { @apply rounded-xl bg-lime px-4 py-3.5 font-bold text-ink transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-ghost { @apply rounded-xl border border-lime/40 px-3 py-3 font-bold text-lime transition hover:bg-lime/10 active:scale-[.98] disabled:opacity-40; }
+  .step { @apply rounded-xl px-1 py-2 text-[11px] font-bold text-sand/60 sm:text-sm; }
+  .step-on { @apply bg-lime text-ink; }
+  .stepnum { @apply ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/25 text-[10px] tabular-nums; }
+  .badge { @apply rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-sand/80; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-lime/30 bg-lime/10 px-2 py-0.5 text-[11px] text-lime hover:bg-lime/20; }
+  .sd { @apply space-y-2 rounded-xl border border-lime/20 bg-black/20 p-3; }
+  .sd-head { @apply flex items-center justify-between font-title text-[11px] font-bold tracking-widest text-lime; }
+  .sd-grid { @apply grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs; }
+  .sd-grid dt { @apply text-sand/60; }
+  .sd-table { @apply w-full text-right text-[11px]; }
+  .sd-table th { @apply pb-1 font-normal text-sand/50; }
+  .sd-table td { @apply border-t border-white/5 py-1 pl-2 align-middle; }
+  .sd-edit { @apply rounded-xl border border-white/10 bg-black/15 p-3; }
+  .sd-edit summary { @apply cursor-pointer select-none text-xs font-bold text-lime; }
+}

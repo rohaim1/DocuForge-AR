@@ -87,7 +87,7 @@ PROFILES: dict[str, Profile] = {p.name: p for p in (
 # removing diacritics and the prefixes و ف ب ل ك ال; English words also match their plural.
 THEMES: dict[str, str] = {
     "space": "space galaxy galaxies planet star stars cosmic cosmos universe nebula orbit astronaut moon mars "
-             "rocket telescope satellite | فضاء مجره كوكب كواكب نجم نجوم كون مدار القمر المريخ صاروخ تلسكوب سديم",
+             "rocket telescope satellite | فضاء مجره مجرات كوكب كواكب نجم نجوم كون مدار القمر المريخ صاروخ تلسكوب سديم",
     "explosion": "explosion explode exploded bomb war battle fire flames burning burned destroy destruction ruins "
                  "collapse collapsing volcano eruption attack siege warship warships | انفجار قنبله حرب حروب معركه "
                  "حريق حرائق نار لهب دمار تدمير انهيار بركان هجوم حصار احتراق تحترق احترقت",
@@ -251,7 +251,11 @@ def classify(scene: Scene) -> dict:
     hints = scene.sound or {}
     tokens = _tokens(scene)
     theme, theme_score = _best(tokens, _THEME_SETS)
-    place, _ = _best(tokens, _PLACE_SETS)
+    place_scores = {name: _score(tokens, words) for name, words in _PLACE_SETS.items()}
+    top = max(place_scores.values())
+    tied = [name for name, score in place_scores.items() if score == top and score > 0]
+    # on a tie, the place that matches the scene's theme wins (space depths are not the sea's)
+    place = next((t for t in tied if PLACE_PROFILE[t] == theme), tied[0] if tied else None)
     profile = hints.get("profile") if hints.get("profile") in PROFILES else None
     if profile is None:
         if theme and theme_score >= 1:
@@ -547,7 +551,8 @@ def _music_families(scenes, spans, beats, supervised) -> list[str | None]:
         while j < n and wanted[j] == want:
             length += spans[j].seg_end - spans[j].seg_start
             j += 1
-        out.append(want if explicit or want == "epic" or length >= 8.0 or out[-1] is None else out[-1])
+        # the epic cue belongs to the climax only: leaving it is always allowed
+        out.append(want if explicit or "epic" in (want, out[-1]) or length >= 8.0 or out[-1] is None else out[-1])
     return out
 
 

@@ -53,19 +53,35 @@ def build_sfx_envelope(regions: list[SpeechRegion], duration: float,
                        release=cfg.sfx_release, min_gap=cfg.min_gap, swell=False)
 
 
+def _groups(regions: list[SpeechRegion], min_gap: float) -> list[list[SpeechRegion]]:
+    """Regions closer than ``min_gap`` stay in one ducked group (no pumping on short breaths)."""
+    groups: list[list[SpeechRegion]] = []
+    for region in sorted(regions, key=lambda r: r.start):
+        if groups and region.start - max(r.end for r in groups[-1]) < min_gap:
+            groups[-1].append(region)
+        else:
+            groups.append([region])
+    return groups
+
+
 def duck_points(regions: list[SpeechRegion], duration: float, *, open_db: float, ducked_db: float, attack: float,
                 release: float, min_gap: float, swell: bool) -> list[tuple[float, float]]:
     points: list[tuple[float, float]] = [(0.0, open_db)]
     level = open_db
-    for region in merge_regions(regions, min_gap):
-        duck_from = max(points[-1][0], region.start - attack)
-        duck_at = max(duck_from, region.start)
-        under = min(open_db, ducked_db + (region.duck_offset_db if swell else 0.0))
+    for group in _groups(regions, min_gap):
+        first = group[0]
+        duck_from = max(points[-1][0], first.start - attack)
+        duck_at = max(duck_from, first.start)
         points.append((duck_from, level))
-        points.append((duck_at, under))
-        points.append((max(duck_at, region.end), under))
-        level = open_db + (region.swell_after_db if swell else 0.0)
-        points.append((min(duration, max(duck_at, region.end) + release), level))
+        end = duck_at
+        for k, region in enumerate(group):
+            under = min(open_db, ducked_db + (region.duck_offset_db if swell else 0.0))
+            start = duck_at if k == 0 else max(end, region.start)
+            points.append((start, under))          # within a group the level glides across the short gap
+            end = max(start, region.end)
+            points.append((end, under))
+        level = open_db + (group[-1].swell_after_db if swell else 0.0)
+        points.append((min(duration, end + release), level))
     points.append((duration, level))
 
     cleaned: list[tuple[float, float]] = []

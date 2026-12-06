@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#062C29">
+<title>DocuForge-AR</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="min-h-screen bg-ink text-sand font-ui antialiased">
+<header class="sticky top-0 z-20 border-b border-white/10 bg-ink/95 backdrop-blur">
+  <div class="mx-auto flex max-w-3xl items-center gap-3 px-4 pt-3">
+    <div class="flex-1">
+      <h1 class="font-title text-lg font-bold leading-tight text-lime">DocuForge<span class="text-sand">-AR</span></h1>
+      <p class="text-xs text-sand/60">إنتاج وثائقي سينمائي بالعربية</p>
+    </div>
+    <select id="projectSelect" class="field w-40 py-2 text-sm" aria-label="المشروع"></select>
+  </div>
+  <nav class="mx-auto grid max-w-3xl grid-cols-3 gap-1 px-4 py-3" id="steps">
+    <button data-step="1" class="step"><span class="stepnum">1</span>الإدخال والمزامنة</button>
+    <button data-step="2" class="step"><span class="stepnum">2</span>المعاينة والاعتماد</button>
+    <button data-step="3" class="step"><span class="stepnum">3</span>الإنتاج النهائي</button>
+  </nav>
+</header>
+
+<main class="mx-auto max-w-3xl space-y-4 px-4 pb-40 pt-4">
+  <!-- STEP 1 -->
+  <section id="step1" class="space-y-4">
+    <div class="card space-y-3">
+      <h2 class="title">السكريبت</h2>
+      <label class="label" for="projectName">اسم المشروع (حروف إنجليزية وأرقام)</label>
+      <input id="projectName" class="field" dir="ltr" placeholder="alexandria-library" autocomplete="off">
+      <label class="label" for="scriptInput">نص التعليق أو JSON المشاهد</label>
+      <textarea id="scriptInput" rows="9" class="field leading-relaxed"
+        placeholder="الصق نص التعليق هنا، وسيقسّمه المخرج إلى مشاهد مع المزاج والوقفات ووصف الصورة. أو الصق JSON بصيغة examples/demo_script.json"></textarea>
+    </div>
+
+    <div class="card space-y-3">
+      <h2 class="title">التعليق الصوتي</h2>
+      <label class="choice"><input type="radio" name="narration" value="tts" checked> تحويل النص إلى صوت تلقائيًا (Edge TTS)</label>
+      <select id="voiceSelect" class="field"></select>
+      <label class="choice"><input type="radio" name="narration" value="voiceover"> رفع تعليق صوتي جاهز (تسجيلك أو صوت من Google AI Studio)</label>
+      <input id="voiceFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.opus" class="field text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-lime file:px-3 file:py-1.5 file:font-bold file:text-ink">
+      <p class="hint">يُطابَق الملف مع نص السكريبت بـ Whisper ويُقسَّم إلى مشاهد تلقائيًا.</p>
+    </div>
+
+    <details class="card group" id="keysBox">
+      <summary class="flex cursor-pointer list-none items-center justify-between">
+        <span class="title">مفاتيح API (اختيارية)</span><span class="text-sm text-sand/60" id="keysSummary"></span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="hint">تُحفظ محليًا في ملف <span dir="ltr">.env</span> على هذا الجهاز فقط ولا تُعرض مرة أخرى. بدونها يعمل المحرك بالبدائل المجانية.</p>
+        <label class="label" for="geminiKey">Gemini API Key (صور Nano Banana + تقسيم السكريبت)</label>
+        <input id="geminiKey" type="password" class="field" dir="ltr" autocomplete="off" placeholder="AIza...">
+        <label class="label" for="pexelsKey">Pexels API Key (لقطات فيديو حقيقية)</label>
+        <input id="pexelsKey" type="password" class="field" dir="ltr" autocomplete="off">
+        <button id="saveKeys" class="btn-ghost w-full">حفظ المفاتيح</button>
+      </div>
+    </details>
+
+    <button id="analyze" class="btn-primary w-full">تحليل السكريبت وتقسيمه إلى مشاهد</button>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="hidden space-y-4">
+    <div class="card space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="title">المعاينة</h2>
+        <span id="designBadge" class="badge"></span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="genImages" class="btn-ghost">توليد صور كل المشاهد</button>
+        <button id="buildMix" class="btn-ghost">مكساج الصوت للمعاينة</button>
+      </div>
+      <div id="mixBox" class="hidden space-y-1">
+        <p class="label">المكساج النهائي (تعليق + موسيقى + أجواء + مؤثرات)</p>
+        <audio id="mixPlayer" controls preload="none" class="w-full"></audio>
+      </div>
+      <p class="hint" id="imagesInfo"></p>
+    </div>
+    <div id="scenes" class="space-y-4"></div>
+    <label class="card choice !py-4"><input type="checkbox" id="approve"> اعتمدتُ الصور والصوت، جاهز للإنتاج</label>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="hidden space-y-4">
+    <div class="card space-y-3">
+      <h2 class="title">الإنتاج النهائي</h2>
+      <label class="choice"><input type="checkbox" name="fmt" value="landscape" checked> فيديو أفقي 1080p (1920×1080)</label>
+      <label class="choice"><input type="checkbox" name="fmt" value="vertical" checked> Shorts عمودي (1080×1920)</label>
+      <p class="hint" id="approveHint">اعتمد المعاينة في الخطوة ٢ أولًا.</p>
+      <button id="render" class="btn-primary w-full">إنتاج وتحميل الفيديو النهائي (1080p / Shorts)</button>
+    </div>
+    <div id="downloads" class="card hidden space-y-2"></div>
+  </section>
+</main>
+
+<!-- job panel -->
+<div id="jobPanel" class="fixed inset-x-0 bottom-0 z-30 hidden border-t border-white/10 bg-ink2/95 backdrop-blur">
+  <div class="mx-auto max-w-3xl space-y-2 px-4 py-3">
+    <div class="flex items-center justify-between gap-2 text-sm">
+      <span id="jobLabel" class="font-bold text-lime"></span>
+      <span id="jobPct" class="tabular-nums text-sand/80"></span>
+    </div>
+    <div class="h-2 overflow-hidden rounded-full bg-white/10"><div id="jobBar" class="h-full w-0 rounded-full bg-lime transition-all duration-500"></div></div>
+    <div class="flex items-center justify-between gap-2 text-xs text-sand/70">
+      <span id="jobStage"></span><span id="jobTime" class="tabular-nums"></span>
+    </div>
+    <p id="jobError" class="hidden rounded-lg bg-red-500/15 p-2 text-xs text-red-200"></p>
+    <div class="flex gap-2">
+      <button id="jobRetry" class="btn-ghost hidden flex-1 !py-2 text-sm">استئناف من آخر نقطة</button>
+      <button id="jobLogBtn" class="btn-ghost flex-1 !py-2 text-sm">السجل</button>
+      <button id="jobClose" class="btn-ghost hidden flex-1 !py-2 text-sm">إخفاء</button>
+    </div>
+    <pre id="jobLog" class="hidden max-h-40 overflow-auto rounded-lg bg-black/30 p-2 text-[11px] leading-snug text-sand/70" dir="ltr"></pre>
+  </div>
+</div>
+<div id="toast" class="pointer-events-none fixed inset-x-4 top-4 z-40 mx-auto hidden max-w-md rounded-xl px-4 py-3 text-sm shadow-xl"></div>
+<audio id="sfxPlayer" class="hidden"></audio>
+<script src="/static/app.js"></script>
+</body>
+</html>

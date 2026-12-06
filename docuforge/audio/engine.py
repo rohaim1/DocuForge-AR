@@ -37,12 +37,12 @@ from .qa import check_master, check_scene_stem
 from .script import Scene, Script
 from .state import StateStore, utc_now
 from .tts import TTSProvider, create_provider
-from .voiceover import SceneAudio, SceneRenderer, Timeline, build_timeline, write_voice_track
+from .voiceover import SceneAudio, SceneRenderer, Timeline, build_timeline, video_rate, write_voice_track
 
 log = logging.getLogger(__name__)
 
 REFERENCE_VOICE_LUFS = -18.0   # SFX gains are defined against narration at this loudness
-TIMESTAMPS_VERSION = 1
+TIMESTAMPS_VERSION = 2
 
 
 class EngineError(RuntimeError):
@@ -389,7 +389,7 @@ class AudioEngine:
             try:
                 log.info("Mixing (%s): music=%s, %d sfx", label, bool(candidate.music_path), len(candidate.sfx))
                 render_premix(candidate, self.cfg, premix_path, self.work_dir)
-                result = master(premix_path, self.cfg, master_path)
+                result = master(premix_path, self.cfg, master_path, duration=candidate.duration)
                 if label != "full":
                     degradations.append(f"master produced with fallback mix '{label}'")
                 return label, result, candidate
@@ -421,8 +421,8 @@ class AudioEngine:
                 "index": i,
                 "mood": scene.mood,
                 "text": scene.text,
-                "segment_start": round(segment_start, 3),
-                "segment_end": round(segment_end, 3),
+                "segment_start": round(segment_start, 6),
+                "segment_end": round(segment_end, 6),
                 "speech_start": round(slot.speech_start / sr, 3),
                 "speech_end": round(slot.speech_end / sr, 3),
                 "pause_after": scene.pause_after,
@@ -435,6 +435,8 @@ class AudioEngine:
                 "words": words,
             })
         probe = master_stats.get("probe", {})
+        fps = self.cfg.frame_align_fps
+        video_frames = round(timeline.duration * float(video_rate(fps))) if fps else None
         return {
             "version": TIMESTAMPS_VERSION,
             "project": self.project_dir.name,
@@ -442,9 +444,13 @@ class AudioEngine:
             "generated_at": utc_now(),
             "audio": {
                 "file": "master_audio.wav",
-                "duration": round(probe.get("duration", timeline.duration), 4),
+                "duration": round(timeline.duration, 6),
+                "measured_duration": round(probe.get("duration", timeline.duration), 6),
+                "samples": timeline.total_samples,
                 "sample_rate": probe.get("sample_rate", self.cfg.master.sample_rate),
                 "channels": probe.get("channels", self.cfg.master.channels),
+                "frame_rate": self.cfg.frame_align_fps or None,
+                "video_frames": video_frames,
             },
             "timing_engine": aligner.label if aligner else None,
             "music": {k: music_info.get(k) for k in ("name", "source") if k in music_info} or None,

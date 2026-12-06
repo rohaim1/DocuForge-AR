@@ -18,6 +18,9 @@ assets/generated/
 # Local model caches
 models/
 
+# Secrets (API keys): copy .env.example to .env
+.env
+
 # OS / editors
 .DS_Store
 Thumbs.db

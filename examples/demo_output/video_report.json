@@ -1,0 +1,514 @@
+{
+  "status": "ok",
+  "docuforge_version": "0.2.0",
+  "finished_at": "2026-12-06T03:46:18+00:00",
+  "elapsed_seconds": 48.89,
+  "stage_seconds": {
+    "timeline": 0.1,
+    "visuals": 0.07,
+    "render_landscape": 15.74,
+    "preview_landscape": 8.89,
+    "render_vertical": 15.79,
+    "preview_vertical": 8.3
+  },
+  "ffmpeg": {
+    "path": "/usr/bin/ffmpeg",
+    "version": [
+      6,
+      1
+    ]
+  },
+  "audio": {
+    "path": "projects/demo/output/master_audio.wav",
+    "duration": 43.1,
+    "samples": 2068800,
+    "sample_rate": 48000,
+    "frame_aligned": true
+  },
+  "timeline": {
+    "fps": "30",
+    "total_frames": 1293,
+    "scenes": [
+      {
+        "id": "s01",
+        "frames": [
+          0,
+          361
+        ],
+        "seconds": [
+          0.0,
+          12.03
+        ],
+        "shots": [
+          {
+            "kind": "procedural",
+            "origin": "procedural",
+            "path": null,
+            "style": "contour",
+            "seed": 204543743,
+            "width": 0,
+            "height": 0,
+            "duration": null,
+            "start": 0.0,
+            "credit": null
+          }
+        ],
+        "cards": 1
+      },
+      {
+        "id": "s02",
+        "frames": [
+          361,
+          633
+        ],
+        "seconds": [
+          12.03,
+          21.11
+        ],
+        "shots": [
+          {
+            "kind": "image",
+            "origin": "local:visuals",
+            "path": "/home/user/DocuForge-AR/examples/visuals/s02.jpg",
+            "style": null,
+            "seed": 0,
+            "width": 2400,
+            "height": 1500,
+            "duration": null,
+            "start": 0.0,
+            "credit": null
+          }
+        ],
+        "cards": 1
+      },
+      {
+        "id": "s03",
+        "frames": [
+          633,
+          918
+        ],
+        "seconds": [
+          21.11,
+          30.61
+        ],
+        "shots": [
+          {
+            "kind": "video",
+            "origin": "local:visuals",
+            "path": "/home/user/DocuForge-AR/examples/visuals/s03.mp4",
+            "style": null,
+            "seed": 0,
+            "width": 960,
+            "height": 540,
+            "duration": 11.0,
+            "start": 0.0,
+            "credit": null
+          }
+        ],
+        "cards": 1
+      },
+      {
+        "id": "s04",
+        "frames": [
+          918,
+          1293
+        ],
+        "seconds": [
+          30.61,
+          43.1
+        ],
+        "shots": [
+          {
+            "kind": "procedural",
+            "origin": "procedural",
+            "path": null,
+            "style": "grid",
+            "seed": 3028726894,
+            "width": 0,
+            "height": 0,
+            "duration": null,
+            "start": 0.0,
+            "credit": null
+          }
+        ],
+        "cards": 1
+      }
+    ]
+  },
+  "providers": {
+    "local": {
+      "available": true,
+      "reason": ""
+    },
+    "pexels": {
+      "available": false,
+      "reason": "PEXELS_API_KEY is not set"
+    },
+    "procedural": {
+      "available": true,
+      "reason": ""
+    }
+  },
+  "formats": {
+    "landscape": {
+      "file": "projects/demo/output/final_video.mp4",
+      "size": [
+        1920,
+        1080
+      ],
+      "segments": {
+        "total": 4,
+        "rendered": 0,
+        "from_checkpoint": 4
+      },
+      "render_fps": null,
+      "assembly": "stream copy",
+      "encoder": "libx264",
+      "overlays": true,
+      "captions": 8,
+      "overlay_events": 127,
+      "probe": {
+        "size_mb": 38.3,
+        "format_duration": 43.1,
+        "video": {
+          "codec_name": "h264",
+          "profile": "High",
+          "pix_fmt": "yuv420p",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "nb_frames": "1293",
+          "duration": "43.100000",
+          "color_space": "bt709",
+          "color_primaries": "bt709",
+          "color_transfer": "bt709",
+          "color_range": "tv",
+          "bit_rate": "6907640"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "43.100000",
+          "bit_rate": "191582",
+          "nb_frames": "2022"
+        },
+        "decoded_frames": 1293,
+        "black_intervals": [
+          [
+            42.3,
+            43.0667
+          ]
+        ]
+      },
+      "checks": [
+        {
+          "name": "video_codec",
+          "ok": true,
+          "detail": "h264 High yuv420p",
+          "fatal": true
+        },
+        {
+          "name": "audio_codec",
+          "ok": true,
+          "detail": "aac LC 48000 Hz 2 ch",
+          "fatal": true
+        },
+        {
+          "name": "dimensions",
+          "ok": true,
+          "detail": "1920x1080 (expected 1920x1080)",
+          "fatal": true
+        },
+        {
+          "name": "frame_rate",
+          "ok": true,
+          "detail": "30/1 (expected 30)",
+          "fatal": true
+        },
+        {
+          "name": "bt709",
+          "ok": true,
+          "detail": "bt709/bt709/bt709 tv",
+          "fatal": false
+        },
+        {
+          "name": "frame_count",
+          "ok": true,
+          "detail": "1293 frames in the container (expected 1293)",
+          "fatal": true
+        },
+        {
+          "name": "video_duration",
+          "ok": true,
+          "detail": "43.100000s = 1293 frames / 30 fps (expected 43.100000s)",
+          "fatal": true
+        },
+        {
+          "name": "audio_matches_master",
+          "ok": true,
+          "detail": "AAC 43.100000s vs master_audio.wav 43.100000s (diff +0.000 ms)",
+          "fatal": true
+        },
+        {
+          "name": "av_sync",
+          "ok": true,
+          "detail": "video 43.100000s, audio 43.100000s, container 43.100000s",
+          "fatal": true
+        },
+        {
+          "name": "full_decode",
+          "ok": true,
+          "detail": "1293 frames decoded, no decoder errors",
+          "fatal": true
+        },
+        {
+          "name": "no_black_gaps",
+          "ok": true,
+          "detail": "only the programme fades",
+          "fatal": false
+        }
+      ]
+    },
+    "vertical": {
+      "file": "projects/demo/output/final_video_vertical.mp4",
+      "size": [
+        1080,
+        1920
+      ],
+      "segments": {
+        "total": 4,
+        "rendered": 0,
+        "from_checkpoint": 4
+      },
+      "render_fps": null,
+      "assembly": "stream copy",
+      "encoder": "libx264",
+      "overlays": true,
+      "captions": 14,
+      "overlay_events": 130,
+      "probe": {
+        "size_mb": 37.34,
+        "format_duration": 43.1,
+        "video": {
+          "codec_name": "h264",
+          "profile": "High",
+          "pix_fmt": "yuv420p",
+          "width": 1080,
+          "height": 1920,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "nb_frames": "1293",
+          "duration": "43.100000",
+          "color_space": "bt709",
+          "color_primaries": "bt709",
+          "color_transfer": "bt709",
+          "color_range": "tv",
+          "bit_rate": "6730556"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "43.100000",
+          "bit_rate": "191582",
+          "nb_frames": "2022"
+        },
+        "decoded_frames": 1293,
+        "black_intervals": [
+          [
+            42.3,
+            43.0667
+          ]
+        ]
+      },
+      "checks": [
+        {
+          "name": "video_codec",
+          "ok": true,
+          "detail": "h264 High yuv420p",
+          "fatal": true
+        },
+        {
+          "name": "audio_codec",
+          "ok": true,
+          "detail": "aac LC 48000 Hz 2 ch",
+          "fatal": true
+        },
+        {
+          "name": "dimensions",
+          "ok": true,
+          "detail": "1080x1920 (expected 1080x1920)",
+          "fatal": true
+        },
+        {
+          "name": "frame_rate",
+          "ok": true,
+          "detail": "30/1 (expected 30)",
+          "fatal": true
+        },
+        {
+          "name": "bt709",
+          "ok": true,
+          "detail": "bt709/bt709/bt709 tv",
+          "fatal": false
+        },
+        {
+          "name": "frame_count",
+          "ok": true,
+          "detail": "1293 frames in the container (expected 1293)",
+          "fatal": true
+        },
+        {
+          "name": "video_duration",
+          "ok": true,
+          "detail": "43.100000s = 1293 frames / 30 fps (expected 43.100000s)",
+          "fatal": true
+        },
+        {
+          "name": "audio_matches_master",
+          "ok": true,
+          "detail": "AAC 43.100000s vs master_audio.wav 43.100000s (diff +0.000 ms)",
+          "fatal": true
+        },
+        {
+          "name": "av_sync",
+          "ok": true,
+          "detail": "video 43.100000s, audio 43.100000s, container 43.100000s",
+          "fatal": true
+        },
+        {
+          "name": "full_decode",
+          "ok": true,
+          "detail": "1293 frames decoded, no decoder errors",
+          "fatal": true
+        },
+        {
+          "name": "no_black_gaps",
+          "ok": true,
+          "detail": "only the programme fades",
+          "fatal": false
+        }
+      ]
+    }
+  },
+  "previews": {
+    "landscape": "projects/demo/output/preview.mp4",
+    "vertical": "projects/demo/output/preview_vertical.mp4"
+  },
+  "credits": [],
+  "warnings": [],
+  "degradations": [],
+  "config": {
+    "fps": 30.0,
+    "formats": [
+      "landscape",
+      "vertical"
+    ],
+    "landscape_size": [
+      1920,
+      1080
+    ],
+    "vertical_size": [
+      1080,
+      1920
+    ],
+    "background_color": "#062C29",
+    "accent_color": "#C9E94D",
+    "transition": {
+      "kind": "dissolve",
+      "duration": 0.8,
+      "shot_duration": 0.6,
+      "fade_in": 1.0,
+      "fade_out": 2.0
+    },
+    "motion": {
+      "enabled": true,
+      "zoom": 0.12,
+      "pan": 0.1,
+      "easing": "gentle",
+      "video_push": 0.04
+    },
+    "grade": {
+      "preset": "documentary",
+      "lut": null,
+      "vignette": 0.35,
+      "grain": 3
+    },
+    "captions": {
+      "enabled": true,
+      "mode": "phrase",
+      "highlight": true,
+      "font": "Noto Sans Arabic",
+      "bold": true,
+      "size": 0.05,
+      "vertical_size": 0.036,
+      "line_chars": 42,
+      "vertical_line_chars": 22,
+      "max_lines": 2,
+      "max_duration": 6.0,
+      "min_duration": 0.8,
+      "margin": 0.075,
+      "vertical_margin": 0.25,
+      "color": "#FFFFFF",
+      "highlight_color": "#C9E94D",
+      "outline_color": "#062C29",
+      "outline": 3.0,
+      "box": false,
+      "scrim": 0.45,
+      "export_srt": true
+    },
+    "cards": {
+      "enabled": true,
+      "font": "Noto Kufi Arabic",
+      "opening_title": true,
+      "duration": 4.5
+    },
+    "hud": {
+      "enabled": true,
+      "corners": true,
+      "scene_counter": true,
+      "progress": true,
+      "animate_procedural": true
+    },
+    "encoder": {
+      "codec": "libx264",
+      "preset": "medium",
+      "crf": 18,
+      "profile": "high",
+      "tune": null,
+      "gop_seconds": 2.0,
+      "audio_bitrate": "192k",
+      "threads": 0
+    },
+    "preview": {
+      "enabled": true,
+      "height": 540,
+      "crf": 30,
+      "preset": "slow",
+      "audio_bitrate": "96k"
+    },
+    "providers": {
+      "order": [
+        "local",
+        "pexels",
+        "procedural"
+      ],
+      "visuals_dirs": [],
+      "pexels": {
+        "enabled": true,
+        "media": "auto",
+        "per_page": 10,
+        "max_shots": 2,
+        "min_video_seconds": 4.0,
+        "timeout": 30.0,
+        "retries": 2
+      }
+    },
+    "workers": 2,
+    "max_shot_seconds": 0.0
+  }
+}

@@ -4,7 +4,7 @@ from pathlib import Path
 from docuforge.audio.config import DuckingConfig, build_config
 from docuforge.audio.ducking import SpeechRegion, build_envelope, envelope_expression, gain_at, merge_regions
 from docuforge.audio.script import parse_script
-from docuforge.audio.voiceover import SceneAudio, build_timeline
+from docuforge.audio.voiceover import SceneAudio, build_timeline, frame_align_padding, frame_unit_samples
 
 
 def _audio(scene_id, seconds, lead, trail, sr=48000):
@@ -13,7 +13,7 @@ def _audio(scene_id, seconds, lead, trail, sr=48000):
 
 
 def test_pause_after_is_exact_gap_between_audible_samples(demo_scenes):
-    cfg = build_config({"intro_padding": 1.5, "outro_padding": 2.0})
+    cfg = build_config({"intro_padding": 1.5, "outro_padding": 2.0, "frame_align_fps": 0})
     scenes = parse_script(demo_scenes).scenes
     audios = {
         "s01": _audio("s01", 3.0, 0.05, 0.10), "s02": _audio("s02", 2.0, 0.05, 0.10),
@@ -28,6 +28,18 @@ def test_pause_after_is_exact_gap_between_audible_samples(demo_scenes):
     last = tl.slots[-1]
     assert tl.total_samples - last.speech_end == round((1.0 + 2.0) * sr)  # last pause + outro
     assert sum(s.clip_samples + s.silence_after for s in tl.slots) + tl.silence_before == tl.total_samples
+
+
+def test_programme_is_frame_aligned(demo_scenes):
+    scenes = parse_script(demo_scenes).scenes
+    audios = {s.id: _audio(s.id, 2.0 + i * 0.3337, 0.05, 0.10) for i, s in enumerate(scenes)}
+    base = build_timeline(scenes, audios, build_config({"frame_align_fps": 0}))
+    for fps, unit in ((30, 1600), (25, 1920), (24, 2000), (29.97, 8008)):
+        tl = build_timeline(scenes, audios, build_config({"frame_align_fps": fps}))
+        assert tl.total_samples % unit == 0
+        assert 0 <= tl.total_samples - base.total_samples < unit       # only the outro grows
+        assert [s.speech_start for s in tl.slots] == [s.speech_start for s in base.slots]
+    assert frame_unit_samples(44100, 30) == 1470 and frame_align_padding(1600 * 7, 48000, 30) == 0
 
 
 def test_pause_shorter_than_padding_never_overlaps(demo_scenes):

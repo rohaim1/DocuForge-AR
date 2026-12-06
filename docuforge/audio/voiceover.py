@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -220,10 +222,38 @@ def build_timeline(scenes: list[Scene], audios: dict[str, SceneAudio], cfg: Audi
             speech_end=speech_end, pause_end=speech_end + gap,
             silence_after=silence_after,
         ))
+    pad = frame_align_padding(pos, sr, cfg.frame_align_fps)
+    if pad:
+        slots[-1].silence_after += pad
+        pos += pad
     for slot, nxt in zip(slots, slots[1:]):  # real gap, even when the pause was shorter than the pads
         slot.pause_end = nxt.speech_start
     slots[-1].pause_end = min(slots[-1].pause_end, pos)
     return Timeline(sample_rate=sr, silence_before=silence_before, slots=slots, total_samples=pos)
+
+
+def video_rate(fps: float) -> Fraction:
+    """Exact frame rate; NTSC-style values (29.97, 23.976, 59.94) map to N*1000/1001."""
+    ntsc = round(fps * 1.001)
+    if abs(fps - round(fps)) > 1e-6 and abs(fps * 1.001 - ntsc) < 0.005:
+        return Fraction(ntsc * 1000, 1001)
+    return Fraction(fps).limit_denominator(1001)
+
+
+def frame_unit_samples(sample_rate: int, fps: float) -> int:
+    """Smallest sample count that is also a whole number of video frames (1600 at 48k/30fps)."""
+    per_frame = Fraction(sample_rate) / video_rate(fps)
+    return per_frame.numerator  # k frames span k*per_frame samples; integral when k % denominator == 0
+
+
+def frame_align_padding(total_samples: int, sample_rate: int, fps: float | None) -> int:
+    if not fps or not math.isfinite(fps) or fps <= 0:
+        return 0
+    unit = frame_unit_samples(sample_rate, fps)
+    if unit > 4 * sample_rate:
+        log.warning("frame_align_fps=%s needs %d-sample steps; outro not frame-aligned", fps, unit)
+        return 0
+    return (-total_samples) % unit
 
 
 def write_voice_track(timeline: Timeline, audios: dict[str, SceneAudio], path: Path) -> int:

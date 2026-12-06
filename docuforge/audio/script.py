@@ -7,7 +7,8 @@ Accepted input is either a list of scenes or an object::
       "audio": { ...optional AudioConfig overrides... },
       "scenes": [
         {"id": "s01", "text": "...", "mood": "mysterious", "pause_after": 1.2,
-         "sfx": ["whoosh", {"name": "impact", "at": "end", "offset": 0.2, "gain_db": -6}]}
+         "sfx": ["whoosh", {"name": "impact", "at": "end", "offset": 0.2, "gain_db": -6}],
+         "visual": {"query": "ancient library", "card": {"type": "date", "text": "٢٨٨ ق.م"}}}
       ]
     }
 
@@ -53,12 +54,18 @@ class Scene:
     mood: str
     pause_after: float
     sfx: tuple[SfxCue, ...] = ()
+    # Hints for the visual engine (image/video/query/motion/cards). The audio engine only
+    # carries them through to the project's script.json; docuforge.video validates them.
+    visual: dict | None = field(default=None, compare=False, hash=False)
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "id": self.id, "text": self.text, "mood": self.mood,
             "pause_after": self.pause_after, "sfx": [c.to_dict() for c in self.sfx],
         }
+        if self.visual:
+            out["visual"] = self.visual
+        return out
 
 
 @dataclass
@@ -139,7 +146,12 @@ def parse_script(data: Any, max_pause: float = 30.0) -> Script:
             errors.append(f"{where}: {exc}")
             sfx = ()
 
-        scenes.append(Scene(scene_id, text, mood.strip().lower(), float(pause), sfx))
+        visual = raw.get("visual")
+        if visual is not None and not isinstance(visual, dict):
+            errors.append(f"{where}: visual must be an object")
+            visual = None
+
+        scenes.append(Scene(scene_id, text, mood.strip().lower(), float(pause), sfx, visual or None))
 
     if errors:
         raise ScriptError("Invalid script:\n  - " + "\n  - ".join(errors))

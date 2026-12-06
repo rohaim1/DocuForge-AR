@@ -1,13 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "project": "demo",
   "title": "مكتبة الإسكندرية: ذاكرة العالم",
-  "generated_at": "2026-12-06T02:42:44+00:00",
+  "generated_at": "2026-12-06T03:30:35+00:00",
   "audio": {
     "file": "master_audio.wav",
-    "duration": 43.075,
+    "duration": 43.1,
+    "measured_duration": 43.1,
+    "samples": 2068800,
     "sample_rate": 48000,
-    "channels": 2
+    "channels": 2,
+    "frame_rate": 30.0,
+    "video_frames": 1293
   },
   "timing_engine": "faster-whisper:small:int8",
   "music": {
@@ -547,7 +551,7 @@
       "mood": "hopeful",
       "text": "واليوم، تقف مكتبة الإسكندرية الجديدة على الشاطئ نفسه، لتذكّرنا بأن المعرفة لا تموت، ما دام هناك من يبحث عنها.",
       "segment_start": 30.61,
-      "segment_end": 43.075,
+      "segment_end": 43.1,
       "speech_start": 30.61,
       "speech_end": 39.575,
       "pause_after": 1.0,

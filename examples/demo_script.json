@@ -1,5 +1,6 @@
 {
   "title": "مكتبة الإسكندرية: ذاكرة العالم",
+  "subtitle": "حكاية أعظم مكتبة في العالم القديم",
   "language": "ar",
   "scenes": [
     {
@@ -7,28 +8,79 @@
       "text": "قبل أكثر من ألفي عام، على شاطئ البحر المتوسط، وُلد حلمٌ جريء: أن تُجمع معارف العالم كلها تحت سقفٍ واحد.",
       "mood": "mysterious",
       "pause_after": 1.2,
-      "sfx": ["whoosh"]
+      "sfx": [
+        "whoosh"
+      ],
+      "visual": {
+        "style": "contour",
+        "query": "mediterranean sea coast dusk",
+        "card": {
+          "type": "date",
+          "text": "القرن الثالث ق.م",
+          "subtitle": "الإسكندرية في عهد البطالمة",
+          "at": 5.2
+        }
+      }
     },
     {
       "id": "s02",
       "text": "هنا في الإسكندرية، يُروى أن السفن كانت تُفتَّش بحثًا عن الكتب، فتُنسخ مخطوطاتها وتُحفظ في مكتبةٍ صارت قبلة العلماء.",
       "mood": "informative",
       "pause_after": 0.8,
-      "sfx": []
+      "sfx": [],
+      "visual": {
+        "query": "ancient scrolls manuscripts",
+        "motion": "pan_left",
+        "focus": [
+          0.5,
+          0.42
+        ],
+        "card": {
+          "type": "location",
+          "text": "ميناء الإسكندرية",
+          "subtitle": "حيث كانت السفن تُفتَّش بحثًا عن الكتب"
+        }
+      }
     },
     {
       "id": "s03",
       "text": "لكنّ الحرائق والحروب توالت عليها، حتى تبدّدت قرونٌ من الحكمة، ولم يبقَ منها إلا الأسطورة.",
       "mood": "dramatic",
       "pause_after": 2.0,
-      "sfx": [{"name": "impact", "at": "end", "offset": 0.15}]
+      "sfx": [
+        {
+          "name": "impact",
+          "at": "end",
+          "offset": 0.15
+        }
+      ],
+      "visual": {
+        "query": "fire embers dark",
+        "transition": "dip",
+        "card": {
+          "type": "date",
+          "text": "48 ق.م",
+          "subtitle": "حريق الإسكندرية في حرب قيصر"
+        }
+      }
     },
     {
       "id": "s04",
       "text": "واليوم، تقف مكتبة الإسكندرية الجديدة على الشاطئ نفسه، لتذكّرنا بأن المعرفة لا تموت، ما دام هناك من يبحث عنها.",
       "mood": "hopeful",
       "pause_after": 1.0,
-      "sfx": ["shimmer"]
+      "sfx": [
+        "shimmer"
+      ],
+      "visual": {
+        "style": "grid",
+        "query": "modern library architecture",
+        "card": {
+          "type": "date",
+          "text": "2002",
+          "subtitle": "افتتاح مكتبة الإسكندرية الجديدة"
+        }
+      }
     }
   ]
 }

@@ -81,6 +81,9 @@ class AudioConfig:
     tail_pad: float = 0.10             # kept after the last audible sample
     max_pause: float = 30.0
     tts_workers: int = 2
+    # Pad the outro so the programme lasts a whole number of video frames at this rate
+    # (0 disables). The video engine then matches the master's duration exactly.
+    frame_align_fps: float = 30.0
 
     def to_dict(self) -> dict:
         return dataclasses.asdict(self)
@@ -162,3 +165,5 @@ def _validate(cfg: AudioConfig) -> None:
         cfg.ducking.min_gap = cfg.ducking.attack + cfg.ducking.release
     if cfg.tts_workers < 1:
         cfg.tts_workers = 1
+    if cfg.frame_align_fps and not 1.0 <= float(cfg.frame_align_fps) <= 240.0:
+        raise ValueError("frame_align_fps must be 0 (off) or between 1 and 240")

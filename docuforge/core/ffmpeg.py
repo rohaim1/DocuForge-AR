@@ -102,12 +102,16 @@ def run_ffmpeg(
     desc: str = "ffmpeg",
     loglevel: str = "error",
     timeout: float | None = DEFAULT_TIMEOUT,
+    cwd: Path | str | None = None,
 ) -> subprocess.CompletedProcess:
+    """Run ffmpeg. ``cwd`` lets filters such as ``ass`` take short relative paths, which avoids
+    escaping Windows drive letters (``C:``) inside filter arguments."""
     cmd = [ffmpeg_bin(), "-hide_banner", "-nostdin", "-y", "-loglevel", loglevel, *args]
-    log.debug("[%s] %s", desc, subprocess.list2cmdline(cmd))
+    log.debug("[%s] %s%s", desc, subprocess.list2cmdline(cmd), f"  (cwd={cwd})" if cwd else "")
     try:
         proc = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+            cwd=str(cwd) if cwd else None,
         )
     except subprocess.TimeoutExpired as exc:
         raise FFmpegError(f"{desc}: timed out after {timeout}s", cmd) from exc
@@ -183,6 +187,24 @@ def probe_audio(path: Path) -> AudioInfo:
         format=str(fmt.get("format_name") or ""),
         size_bytes=path.stat().st_size,
     )
+
+
+def probe_json(path: Path, *extra: str, timeout: float = 300) -> dict:
+    """Raw ``ffprobe -of json`` output (streams + format unless ``extra`` says otherwise)."""
+    path = Path(path)
+    if not path.is_file():
+        raise FFmpegError(f"probe: file not found: {path}")
+    args = list(extra) or ["-show_streams", "-show_format"]
+    cmd = [ffprobe_bin(), "-v", "error", *args, "-of", "json", str(path)]
+    try:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise FFmpegError(f"probe {path}: {exc}", cmd) from exc
+    if proc.returncode != 0:
+        raise FFmpegError(f"probe {path}: ffprobe exited with code {proc.returncode}", cmd, proc.stderr)
+    return json.loads(proc.stdout or "{}")
 
 
 def _to_float(value) -> float | None:

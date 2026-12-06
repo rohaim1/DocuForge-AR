@@ -25,8 +25,9 @@ def utc_now() -> str:
 
 
 class StateStore:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, sections: tuple[str, ...] = ("scenes", "alignment")):
         self.path = Path(path)
+        self.sections = sections
         self._lock = threading.RLock()
         self.data = self._load()
 
@@ -35,8 +36,8 @@ class StateStore:
             try:
                 data = read_json(self.path)
                 if isinstance(data, dict) and data.get("version") == STATE_VERSION:
-                    data.setdefault("scenes", {})
-                    data.setdefault("alignment", {})
+                    for section in self.sections:
+                        data.setdefault(section, {})
                     data.setdefault("runs", [])
                     return data
                 log.warning("Checkpoint %s has an unknown format; starting fresh", self.path)
@@ -45,7 +46,7 @@ class StateStore:
                 backup = self.path.with_suffix(".corrupt.json")
                 self.path.replace(backup)
                 log.error("Checkpoint was corrupt (%s); moved to %s and starting fresh", exc, backup)
-        return {"version": STATE_VERSION, "created_at": utc_now(), "scenes": {}, "alignment": {}, "runs": []}
+        return {"version": STATE_VERSION, "created_at": utc_now(), **{k: {} for k in self.sections}, "runs": []}
 
     def save(self) -> None:
         with self._lock:

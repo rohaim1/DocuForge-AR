@@ -1,15 +1,15 @@
 {
   "status": "ok",
-  "docuforge_version": "0.1.0",
-  "finished_at": "2026-12-06T02:42:44+00:00",
-  "elapsed_seconds": 22.04,
+  "docuforge_version": "0.2.0",
+  "finished_at": "2026-12-06T03:30:35+00:00",
+  "elapsed_seconds": 8.05,
   "stage_seconds": {
-    "tts": 1.35,
+    "tts": 0.28,
     "assemble": 0.0,
-    "alignment": 14.36,
-    "plan": 2.61,
-    "mix_master": 2.11,
-    "qa": 1.47
+    "alignment": 0.0,
+    "plan": 2.85,
+    "mix_master": 2.06,
+    "qa": 1.76
   },
   "ffmpeg": {
     "path": "/usr/bin/ffmpeg",
@@ -20,23 +20,23 @@
   },
   "master": {
     "path": "projects/demo/output/master_audio.wav",
-    "planned_duration": 43.075,
+    "planned_duration": 43.1,
     "mix": "full",
     "limiter": "oversampled",
     "gain_db": 1.48,
     "probe": {
       "path": "projects/demo/output/master_audio.wav",
-      "duration": 43.075,
+      "duration": 43.1,
       "sample_rate": 48000,
       "channels": 2,
       "codec": "pcm_s24le",
       "format": "wav",
-      "size_bytes": 12405702
+      "size_bytes": 12412902
     },
     "loudness": {
       "integrated_lufs": -16.0,
       "true_peak_dbtp": -3.34,
-      "lra": 4.8,
+      "lra": 11.3,
       "sample_peak_db": -3.4,
       "mean_volume_db": -19.6
     }
@@ -52,15 +52,15 @@
     "premix": {
       "integrated_lufs": -17.48,
       "true_peak_dbtp": -4.82,
-      "lra": 4.8,
+      "lra": 11.3,
       "sample_peak_db": -4.8,
       "mean_volume_db": -21.1
     }
   },
   "scenes": {
     "total": 4,
-    "rendered": 4,
-    "from_checkpoint": 0,
+    "rendered": 0,
+    "from_checkpoint": 4,
     "timing_sources": {
       "s01": "whisper",
       "s02": "whisper",
@@ -72,7 +72,7 @@
     "model": "faster-whisper:small:int8",
     "available": true,
     "error": null,
-    "load_seconds": 1.03
+    "load_seconds": 0.0
   },
   "music": {
     "enabled": true,
@@ -134,7 +134,7 @@
     {
       "name": "duration",
       "ok": true,
-      "detail": "43.075s vs planned 43.075s (drift +0.0 ms)",
+      "detail": "43.100s vs planned 43.100s (drift +0.0 ms)",
       "fatal": true
     },
     {
@@ -235,6 +235,7 @@
     "head_pad": 0.05,
     "tail_pad": 0.1,
     "max_pause": 30.0,
-    "tts_workers": 2
+    "tts_workers": 2,
+    "frame_align_fps": 30.0
   }
 }

@@ -10,7 +10,7 @@ from docuforge.audio import engine as engine_mod
 from docuforge.audio.alignment import WhisperAligner
 from docuforge.audio.assets import AssetLibrary
 from docuforge.audio.tts import TTSError, TTSProvider, available_providers, create_provider
-from docuforge.core.ffmpeg import FFmpegError, probe_audio
+from docuforge.core.ffmpeg import FFmpegError, probe_audio, probe_json
 
 from .conftest import ToneTTSProvider, needs_ffmpeg
 
@@ -34,6 +34,8 @@ def test_full_run_outputs(tmp_path, asset_root, tone_provider, demo_scenes):
     assert result.degradations == []
     info = probe_audio(result.master_path)
     assert abs(info.duration - result.duration) < 0.05
+    frames = probe_json(result.master_path, "-show_entries", "stream=duration_ts")["streams"][0]["duration_ts"]
+    assert frames % 1600 == 0                                 # whole 30 fps video frames, sample-exact
     report = json.loads(result.report_path.read_text(encoding="utf-8"))
     assert report["status"] == "ok"
     assert all(c["ok"] for c in report["checks"] if c["fatal"])

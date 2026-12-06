@@ -4,14 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docuforge-ar"
-version = "0.1.0"
-description = "DocuForge-AR: personal pipeline for long-form Arabic documentary production (Phase 1: audio engine)."
+version = "0.2.0"
+description = "DocuForge-AR: personal pipeline for long-form Arabic documentary production (audio engine + visual & motion engine)."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
     "edge-tts>=7.0",
     "faster-whisper>=1.1",
+    "Pillow>=10.0",
 ]
 
 [project.optional-dependencies]

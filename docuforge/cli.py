@@ -5,6 +5,12 @@
     python -m docuforge audio assets            # (re)generate placeholder music & SFX
     python -m docuforge audio check FILE.wav    # integrity + loudness report for any file
     python -m docuforge audio providers         # registered TTS providers
+
+    python -m docuforge video build projects/demo [--vertical] [--visuals DIR]
+    python -m docuforge video check projects/demo/output/final_video.mp4
+    python -m docuforge video providers         # visual providers and their status
+
+    python -m docuforge build examples/demo_script.json --project demo   # audio + video
 """
 
 from __future__ import annotations
@@ -56,7 +62,188 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("file", type=Path)
 
     audio.add_parser("providers", help="list TTS providers")
+
+    video = sub.add_parser("video", help="Phase 2: visual & motion engine").add_subparsers(dest="command", required=True)
+    vbuild = video.add_parser("build", help="audio project -> final_video.mp4 (+ vertical, preview, captions)")
+    vbuild.add_argument("project", help="project folder (projects/<name>) or project name")
+    vbuild.add_argument("--projects-dir", type=Path, default=Path("projects"))
+    _video_options(vbuild)
+
+    vcheck = video.add_parser("check", help="verify a video against its master audio (ffprobe)")
+    vcheck.add_argument("file", type=Path)
+    vcheck.add_argument("--audio", type=Path, help="master_audio.wav (default: next to the video)")
+    vcheck.add_argument("--fps", type=float, default=30.0)
+
+    video.add_parser("providers", help="list visual providers and whether they are usable")
+
+    full = sub.add_parser("build", help="audio + video in one go: script JSON -> final_video.mp4")
+    full.add_argument("script", type=Path)
+    full.add_argument("--project", help="project name (default: script file name)")
+    full.add_argument("--projects-dir", type=Path, default=Path("projects"))
+    full.add_argument("--audio-config", type=Path, help="JSON file with audio config overrides")
+    full.add_argument("--no-whisper", action="store_true")
+    _video_options(full)
     return parser
+
+
+def _video_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--script", dest="video_script", type=Path,
+                   help="script with visual hints (default: the project's script.json)")
+    p.add_argument("--config", dest="video_config", type=Path, help="JSON file with video config overrides")
+    p.add_argument("--visuals", type=Path, action="append", default=[], metavar="DIR",
+                   help="extra folder with <scene_id>.jpg/.mp4 files (repeatable, searched first)")
+    p.add_argument("--vertical", action="store_true", help="also render the 1080x1920 Shorts version")
+    p.add_argument("--vertical-only", action="store_true", help="render only the vertical version")
+    p.add_argument("--captions", choices=["phrase", "word", "off"])
+    p.add_argument("--no-highlight", action="store_true", help="captions without the spoken-word highlight")
+    p.add_argument("--no-hud", action="store_true")
+    p.add_argument("--no-cards", action="store_true")
+    p.add_argument("--no-pexels", action="store_true", help="never call the Pexels API")
+    p.add_argument("--grade", help="documentary | warm_archive | cold_mystery | neutral | none")
+    p.add_argument("--transition", choices=["dissolve", "dip", "cut"])
+    p.add_argument("--preset", help="x264 preset (ultrafast ... veryslow)")
+    p.add_argument("--crf", type=int)
+    p.add_argument("--workers", dest="video_workers", type=int, help="scenes rendered in parallel")
+    p.add_argument("--no-preview", action="store_true")
+    p.add_argument("--force-video", action="store_true", help="ignore video checkpoints")
+
+
+def _video_overrides(args: argparse.Namespace) -> dict:
+    o: dict = {}
+    if args.vertical_only:
+        o["formats"] = ["vertical"]
+    elif args.vertical:
+        o["formats"] = ["landscape", "vertical"]
+    captions: dict = {}
+    if args.captions:
+        captions["mode"] = args.captions
+        if args.captions == "off":
+            captions["enabled"] = False
+    if args.no_highlight:
+        captions["highlight"] = False
+    if captions:
+        o["captions"] = captions
+    if args.no_hud:
+        o["hud"] = {"enabled": False}
+    if args.no_cards:
+        o["cards"] = {"enabled": False}
+    if args.no_pexels:
+        o["providers"] = {"pexels": {"enabled": False}}
+    if args.grade:
+        o["grade"] = {"preset": args.grade}
+    if args.transition:
+        o["transition"] = {"kind": args.transition}
+    encoder = {k: v for k, v in (("preset", args.preset), ("crf", args.crf)) if v is not None}
+    if encoder:
+        o["encoder"] = encoder
+    if args.video_workers:
+        o["workers"] = args.video_workers
+    if args.no_preview:
+        o["preview"] = {"enabled": False}
+    return o
+
+
+def _project_dir(value: str, projects_dir: Path) -> Path:
+    path = Path(value)
+    if path.is_dir() or len(path.parts) > 1:
+        return path
+    return projects_dir / value
+
+
+def _run_video(project_dir: Path, args: argparse.Namespace) -> int:
+    from docuforge.core.env import load_dotenv
+    from docuforge.video import TimelineError, VideoEngine, VideoError, load_video_config_file
+
+    loaded = load_dotenv()
+    if loaded:
+        log.info("Loaded %d variable(s) from .env: %s", len(loaded), ", ".join(loaded))
+    try:
+        overrides = [load_video_config_file(args.video_config), _video_overrides(args)]
+        engine = VideoEngine(project_dir, overrides, script_path=args.video_script, visuals_dirs=args.visuals)
+        result = engine.run(force=args.force_video)
+    except (TimelineError, ValueError, OSError) as exc:
+        log.error("%s", exc)
+        return 2
+    except VideoError as exc:
+        log.error("%s", exc)
+        return 1
+    fmt_reports = result.report.get("formats", {})
+    print(json.dumps({
+        "videos": {k: str(v) for k, v in result.outputs.items()},
+        "previews": {k: str(v) for k, v in result.previews.items()},
+        "report": str(result.report_path),
+        "duration_seconds": round(result.duration, 3),
+        "checks": {fmt: {c["name"]: c["ok"] for c in r.get("checks", [])} for fmt, r in fmt_reports.items()},
+        "degradations": result.degradations,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_video_build(args: argparse.Namespace) -> int:
+    return _run_video(_project_dir(args.project, args.projects_dir), args)
+
+
+def _cmd_video_check(args: argparse.Namespace) -> int:
+    from fractions import Fraction
+
+    from docuforge.audio.voiceover import video_rate
+    from docuforge.core.ffmpeg import FFmpegError, probe_json
+    from docuforge.video.qa import check_video, probe_video
+
+    audio = args.audio or args.file.parent / "master_audio.wav"
+    try:
+        p = probe_video(args.file)
+        if audio.is_file():
+            stream = probe_json(audio, "-select_streams", "a:0", "-show_entries", "stream=duration_ts,sample_rate")
+            stream = stream["streams"][0]
+            sr, samples = int(stream["sample_rate"]), int(stream["duration_ts"])
+            duration = samples / sr
+        else:
+            sr, duration = int(p["audio"].get("sample_rate") or 48000), float(p["audio"].get("duration") or 0)
+        fps = video_rate(args.fps)
+        frames = int(p["video"].get("nb_frames") or round(float(p["video"].get("duration") or 0) * fps))
+        checks, stats = check_video(args.file, width=int(p["video"].get("width") or 0),
+                                    height=int(p["video"].get("height") or 0), fps=Fraction(fps),
+                                    total_frames=frames, audio_duration=duration, sample_rate=sr)
+    except (FFmpegError, KeyError, IndexError, ValueError) as exc:
+        log.error("%s", exc)
+        return 1
+    print(json.dumps({"file": str(args.file), "master_audio": str(audio) if audio.is_file() else None,
+                      "checks": [c.to_dict() for c in checks], "probe": stats}, ensure_ascii=False, indent=2))
+    return 0 if all(c.ok or not c.fatal for c in checks) else 1
+
+
+def _cmd_video_providers(_args: argparse.Namespace) -> int:
+    from docuforge.core.env import load_dotenv
+    from docuforge.video.providers import create_visual_provider, visual_provider_names
+
+    load_dotenv()
+    for name in visual_provider_names():
+        ok, reason = create_visual_provider(name).available()
+        print(f"{name:11} {'available' if ok else 'unavailable'}{f'  ({reason})' if reason else ''}")
+    return 0
+
+
+def _cmd_full_build(args: argparse.Namespace) -> int:
+    from docuforge.audio import AudioEngine, EngineError, ScriptError, build_config, load_script
+    from docuforge.audio.config import load_config_file
+
+    try:
+        script = load_script(args.script)
+        cfg = build_config(load_config_file(args.audio_config), script.audio_overrides,
+                           {"whisper": {"enabled": False}} if args.no_whisper else {})
+    except (ScriptError, ValueError, OSError) as exc:
+        log.error("%s", exc)
+        return 2
+    project_dir = args.projects_dir / (args.project or args.script.stem)
+    try:
+        AudioEngine(project_dir, cfg).run(script)
+    except EngineError as exc:
+        log.error("%s", exc)
+        return 1
+    if args.video_script is None:
+        args.video_script = args.script
+    return _run_video(project_dir, args)
 
 
 def _cli_overrides(args: argparse.Namespace) -> dict:
@@ -142,11 +329,16 @@ def _cmd_providers(_args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     setup_console_logging(args.verbose)
-    handlers = {"build": _cmd_build, "assets": _cmd_assets, "check": _cmd_check, "providers": _cmd_providers}
+    handlers = {
+        ("audio", "build"): _cmd_build, ("audio", "assets"): _cmd_assets, ("audio", "check"): _cmd_check,
+        ("audio", "providers"): _cmd_providers, ("video", "build"): _cmd_video_build,
+        ("video", "check"): _cmd_video_check, ("video", "providers"): _cmd_video_providers,
+        ("build", None): _cmd_full_build,
+    }
     try:
-        return handlers[args.command](args)
+        return handlers[(args.group, getattr(args, "command", None))](args)
     except KeyboardInterrupt:
-        log.error("Interrupted. Finished scenes are checkpointed; re-run to resume.")
+        log.error("Interrupted. Finished scenes/segments are checkpointed; re-run to resume.")
         return 130
 
 

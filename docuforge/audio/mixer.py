@@ -149,9 +149,14 @@ class MasterResult:
     limiter: str
 
 
-def master(premix_path: Path, cfg: AudioConfig, out_path: Path) -> MasterResult:
-    """Loudness-normalise and limit. Never writes a clipped file."""
+def master(premix_path: Path, cfg: AudioConfig, out_path: Path, duration: float | None = None) -> MasterResult:
+    """Loudness-normalise and limit. Never writes a clipped file.
+
+    With ``duration`` the output has exactly ``round(duration * sample_rate)`` samples, so a
+    frame-aligned programme stays frame-aligned through the resampling limiter."""
     m = cfg.master
+    exact = f",apad=whole_len={round(duration * m.sample_rate)},atrim=end_sample={round(duration * m.sample_rate)}" \
+        if duration else ""
     before = measure_loudness(premix_path)
     gain = 0.0 if before.integrated_lufs <= -70.0 else m.target_lufs - before.integrated_lufs
     ceiling = 10.0 ** (m.ceiling_db / 20.0)
@@ -167,7 +172,7 @@ def master(premix_path: Path, cfg: AudioConfig, out_path: Path) -> MasterResult:
     tmp = temp_path_for(out_path)
     last_error: FFmpegError | None = None
     for name, limiter in attempts:
-        chain = f"volume={gain:.3f}dB,{limiter},aformat=sample_rates={m.sample_rate}:channel_layouts={layout}"
+        chain = f"volume={gain:.3f}dB,{limiter},aformat=sample_rates={m.sample_rate}:channel_layouts={layout}{exact}"
         try:
             run_ffmpeg(
                 ["-i", str(premix_path), "-af", chain, "-ar", str(m.sample_rate), "-ac", str(m.channels),
